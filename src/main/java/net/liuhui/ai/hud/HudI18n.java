@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * 10-Language HUD Internationalization helper for ChunkHelm HUD v5.7.3 (zero Minecraft imports).
+ * 10-Language HUD Internationalization helper for ChunkHelm HUD v5.7.4 (zero Minecraft imports).
  *
  * <p>Supported languages: {@code en}, {@code zh}, {@code zh_tw}, {@code ja}, {@code ko},
  * {@code de}, {@code fr}, {@code es}, {@code pt_br}, {@code ru} (plus {@link LangMode#AUTO} auto-detect).
@@ -224,7 +224,7 @@ public final class HudI18n {
     public static String localizeRoleBadge(String rawRole) {
         if (rawRole == null || rawRole.isBlank()) return tr("role.player");
         return switch (rawRole.trim()) {
-            case "玩家", "普通玩家", "市民", "Player" -> tr("role.player");
+            case "玩家", "普通玩家", "Player" -> tr("role.player");
             case "初级建筑师", "普通建筑师", "建筑师", "Junior Builder" -> tr("role.junior_builder");
             case "高级建筑师", "Senior Builder" -> tr("role.senior_builder");
             case "管理员", "管理", "Admin" -> tr("role.admin");

@@ -3,7 +3,7 @@ package net.liuhui.ai.hud;
 import java.util.*;
 
 /**
- * 10-Language Fixed UI Bundles for ChunkHelm Companion HUD v5.7.3 (zero Minecraft imports).
+ * 10-Language Fixed UI Bundles for ChunkHelm Companion HUD v5.7.4 (zero Minecraft imports).
  * Supported locales: en, zh, zh_tw, ja, ko, de, fr, es, pt_br, ru.
  * Every character is strictly BMP (<= U+FFFF) and verified against the Dear ImGui 9-script font atlas.
  */

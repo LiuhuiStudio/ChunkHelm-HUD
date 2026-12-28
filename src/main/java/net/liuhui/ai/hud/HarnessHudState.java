@@ -113,7 +113,7 @@ public final class HarnessHudState {
         }
     }
 
-    public static final String MOD_VERSION = "5.7.3";
+    public static final String MOD_VERSION = "5.7.4";
     public static final int PROTOCOL_MINOR = 5;
     public static final String DEFAULT_SESSION_BUCKET = "_default";
     public static final int MAX_QUESTION_CODEPOINTS = 360;
@@ -1147,6 +1147,11 @@ public final class HarnessHudState {
     private volatile String roleBadge = "Player";
     private volatile String selectedModel = "auto";
     private volatile String selectedThinking = "low";
+    private volatile String preOptimisticModel = "auto";
+    private volatile String preOptimisticThinking = "low";
+    private volatile boolean optimisticModelPrefPending = false;
+    private volatile long optimisticModelPrefAtMs = 0L;
+    private static final long OPTIMISTIC_MODEL_PREF_GUARD_MS = 1_500L;
     private volatile String maxThinking = "medium";
     private volatile String userMaxThinking = "medium";
     private volatile List<String> activeSupportedThinking = List.of("low", "medium", "high");
@@ -1326,6 +1331,10 @@ public final class HarnessHudState {
         roleBadge = HudI18n.t("Player", "玩家");
         selectedModel = "auto";
         selectedThinking = "low";
+        preOptimisticModel = "auto";
+        preOptimisticThinking = "low";
+        optimisticModelPrefPending = false;
+        optimisticModelPrefAtMs = 0L;
         maxThinking = "medium";
         userMaxThinking = "medium";
         activeSupportedThinking = List.of("low", "medium", "high");
@@ -2921,37 +2930,70 @@ public final class HarnessHudState {
 
         if (personaId != null && !personaId.isBlank()) this.activePersonaId = personaId;
         if (personaBadge != null && !personaBadge.isBlank()) this.activePersonaBadge = personaBadge;
-        if (modelBadgeStr != null && !modelBadgeStr.isBlank()) this.modelBadge = modelBadgeStr;
         if (role != null && !role.isBlank()) this.roleBadge = role;
-        boolean helloPrefChanged = false;
-        if (selModel != null && !selModel.isBlank()) {
-            String cleanSelModel = selModel.trim();
-            if (!cleanSelModel.equals(this.selectedModel)) {
-                helloPrefChanged = true;
-            }
-            this.selectedModel = cleanSelModel;
-        }
         if (autoFallbackFlag != null) this.autoFallback = autoFallbackFlag;
         if (userMaxThink != null && !userMaxThink.isBlank()) {
             this.userMaxThinking = stopIndexToThinking(thinkingToStopIndex(userMaxThink));
         }
-        if (supportedThink != null) {
-            List<String> normSup = new ArrayList<>();
-            for (String s : supportedThink) {
-                if (s != null && !s.isBlank()) {
-                    String n = stopIndexToThinking(thinkingToStopIndex(s));
-                    if (!normSup.contains(n)) normSup.add(n);
-                }
+
+        // V5.7.4 P1: Smooth reconciliation for instant optimistic model/thinking switching.
+        // If the user just clicked a model or thinking effort (<1.5s ago), ignore an out-of-order
+        // stale HELLO_ACK carrying the old preference so the pill never flickers back!
+        String cleanSelModel = (selModel != null && !selModel.isBlank()) ? selModel.trim() : "";
+        String cleanSelThink = (selThinking != null && !selThinking.isBlank()) ? selThinking.trim() : "";
+        boolean keepOptimistic = false;
+        if (this.optimisticModelPrefPending) {
+            boolean modelMatches = cleanSelModel.isEmpty() || cleanSelModel.equalsIgnoreCase(this.selectedModel);
+            boolean thinkMatches = cleanSelThink.isEmpty()
+                    || stopIndexToThinking(thinkingToStopIndex(cleanSelThink)).equalsIgnoreCase(this.selectedThinking);
+            boolean isStaleEchoOfOldPref = (cleanSelModel.isEmpty() || cleanSelModel.equalsIgnoreCase(this.preOptimisticModel))
+                    && (cleanSelThink.isEmpty() || stopIndexToThinking(thinkingToStopIndex(cleanSelThink)).equalsIgnoreCase(this.preOptimisticThinking));
+            long elapsedOpt = Math.max(0L, localNowMs - this.optimisticModelPrefAtMs);
+            if (noticeError) {
+                this.optimisticModelPrefPending = false;
+                this.optimisticModelPrefAtMs = 0L;
+            } else if (modelMatches && thinkMatches) {
+                this.optimisticModelPrefPending = false;
+                this.optimisticModelPrefAtMs = 0L;
+                this.preOptimisticModel = this.selectedModel;
+                this.preOptimisticThinking = this.selectedThinking;
+            } else if (isStaleEchoOfOldPref && elapsedOpt < OPTIMISTIC_MODEL_PREF_GUARD_MS) {
+                keepOptimistic = true;
+            } else {
+                this.optimisticModelPrefPending = false;
+                this.optimisticModelPrefAtMs = 0L;
             }
-            this.activeSupportedThinking = List.copyOf(normSup);
         }
-        if (maxThink != null && !maxThink.isBlank()) this.maxThinking = stopIndexToThinking(thinkingToStopIndex(maxThink));
-        if (selThinking != null && !selThinking.isBlank()) {
-            String nextThink = clampThinkingToMax(selThinking);
-            if (!nextThink.equals(this.selectedThinking)) {
-                helloPrefChanged = true;
+
+        boolean helloPrefChanged = false;
+        if (!keepOptimistic) {
+            if (modelBadgeStr != null && !modelBadgeStr.isBlank()) this.modelBadge = modelBadgeStr;
+            if (!cleanSelModel.isEmpty()) {
+                if (!cleanSelModel.equals(this.selectedModel)) {
+                    helloPrefChanged = true;
+                }
+                this.selectedModel = cleanSelModel;
+                this.preOptimisticModel = cleanSelModel;
             }
-            this.selectedThinking = nextThink;
+            if (supportedThink != null) {
+                List<String> normSup = new ArrayList<>();
+                for (String s : supportedThink) {
+                    if (s != null && !s.isBlank()) {
+                        String n = stopIndexToThinking(thinkingToStopIndex(s));
+                        if (!normSup.contains(n)) normSup.add(n);
+                    }
+                }
+                this.activeSupportedThinking = List.copyOf(normSup);
+            }
+            if (maxThink != null && !maxThink.isBlank()) this.maxThinking = stopIndexToThinking(thinkingToStopIndex(maxThink));
+            if (!cleanSelThink.isEmpty()) {
+                String nextThink = clampThinkingToMax(cleanSelThink);
+                if (!nextThink.equals(this.selectedThinking)) {
+                    helloPrefChanged = true;
+                }
+                this.selectedThinking = nextThink;
+                this.preOptimisticThinking = nextThink;
+            }
         }
         if (helloPrefChanged) {
             this.modelPrefVersion++;
@@ -3297,8 +3339,14 @@ public final class HarnessHudState {
         String requested = stopIndexToThinking(stopIdx);
         String next = clampThinkingToMax(requested);
         boolean changed = !next.equals(this.selectedThinking);
-        this.selectedThinking = next;
         if (changed) {
+            if (!this.optimisticModelPrefPending) {
+                this.preOptimisticModel = this.selectedModel;
+                this.preOptimisticThinking = this.selectedThinking;
+            }
+            this.optimisticModelPrefPending = true;
+            this.optimisticModelPrefAtMs = System.currentTimeMillis();
+            this.selectedThinking = next;
             this.modelPrefVersion++;
         }
         rebuildLocalModelBadge();
@@ -3311,8 +3359,14 @@ public final class HarnessHudState {
         String level = this.activeSupportedThinking.get(clampedListIdx);
         String next = clampThinkingToMax(level);
         boolean changed = !next.equals(this.selectedThinking);
-        this.selectedThinking = next;
         if (changed) {
+            if (!this.optimisticModelPrefPending) {
+                this.preOptimisticModel = this.selectedModel;
+                this.preOptimisticThinking = this.selectedThinking;
+            }
+            this.optimisticModelPrefPending = true;
+            this.optimisticModelPrefAtMs = System.currentTimeMillis();
+            this.selectedThinking = next;
             this.modelPrefVersion++;
         }
         rebuildLocalModelBadge();
@@ -3321,9 +3375,16 @@ public final class HarnessHudState {
 
     public synchronized void selectModelLocally(String modelId) {
         if (modelId == null || modelId.isBlank()) return;
-        this.selectedModel = modelId;
+        String clean = modelId.trim();
+        if (!this.optimisticModelPrefPending) {
+            this.preOptimisticModel = this.selectedModel;
+            this.preOptimisticThinking = this.selectedThinking;
+        }
+        this.optimisticModelPrefPending = true;
+        this.optimisticModelPrefAtMs = System.currentTimeMillis();
+        this.selectedModel = clean;
         this.modelPrefVersion++;
-        syncSelectedModelMetadata(modelId);
+        syncSelectedModelMetadata(clean);
         rebuildLocalModelBadge();
     }
 
@@ -4241,6 +4302,19 @@ public final class HarnessHudState {
             }
             if (upperCode.contains("UNDO") || (message != null && message.contains("回滚"))) {
                 this.pendingUndoTokens.clear();
+            }
+            // V5.7.4 P1: Revert optimistic model/thinking switch ONLY when the server explicitly rejects it.
+            if (this.optimisticModelPrefPending
+                    && (upperCode.startsWith("MODEL_") || upperCode.startsWith("THINKING_"))) {
+                this.selectedModel = this.preOptimisticModel == null || this.preOptimisticModel.isBlank()
+                        ? "auto" : this.preOptimisticModel;
+                this.selectedThinking = this.preOptimisticThinking == null || this.preOptimisticThinking.isBlank()
+                        ? "low" : this.preOptimisticThinking;
+                this.optimisticModelPrefPending = false;
+                this.optimisticModelPrefAtMs = 0L;
+                this.modelPrefVersion++;
+                syncSelectedModelMetadata(this.selectedModel);
+                rebuildLocalModelBadge();
             }
             String notice = (message == null || message.isBlank())
                     ? (HudI18n.t("Action failed (", "操作失败 (") + (code == null || code.isBlank() ? "ERROR" : code.trim()) + ")")
@@ -5406,6 +5480,10 @@ public final class HarnessHudState {
     public String getRoleBadge() { return roleBadge; }
     public String getSelectedModel() { return selectedModel; }
     public String getSelectedThinking() { return selectedThinking; }
+    public String getActiveModelId() { return selectedModel; }
+    public String getActiveModelShortLabel() { return getSelectedModelDisplayLabel(); }
+    public String getActiveThinkingEffort() { return selectedThinking; }
+    public boolean isOptimisticModelPrefPending() { return optimisticModelPrefPending; }
     public String getMaxThinking() { return maxThinking; }
     public OverviewData getOverview() { return overview; }
     public String getStageText() { return stageText; }

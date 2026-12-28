@@ -572,6 +572,55 @@ public final class ImGuiNativeProbeTest {
             net.liuhui.ai.hud.HudI18n.resetForTest();
             System.out.println("  V573_10LANG_IMGUI_OK: all 10 languages rendered cleanly (0 IM_ASSERT, 0 EN CJK leaks)");
 
+            // V5.7.4 OP Multi-Provider Scrollable Model Picker JNI Probe (55 models across 6 providers, 0 IM_ASSERT!)
+            net.liuhui.ai.hud.HudI18n.setMode(net.liuhui.ai.hud.HudI18n.LangMode.EN_US);
+            net.liuhui.ai.hud.HarnessHudState pickerSt = new net.liuhui.ai.hud.HarnessHudState();
+            java.util.List<net.liuhui.ai.hud.HarnessHudState.AvailableModelItem> manyModels = new java.util.ArrayList<>();
+            manyModels.add(new net.liuhui.ai.hud.HarnessHudState.AvailableModelItem(
+                    "auto", "Auto (Helium)", "Auto routing", "high",
+                    java.util.List.of("low", "medium", "high"), 128_000, "Auto", "OK", 0, 120, "AUTO", false));
+            for (int fi = 1; fi <= 4; fi++) {
+                manyModels.add(new net.liuhui.ai.hud.HarnessHudState.AvailableModelItem(
+                        "featured-model-" + fi, "Featured Model " + fi, "Featured flagship " + fi, "xhigh",
+                        java.util.List.of("low", "medium", "high", "xhigh"), 256_000, "Featured", "OK", 0, 140 + fi * 10, "FEATURED", false));
+            }
+            String[] extraProviders = {"Pirten", "Zhipu", "NVIDIA NIM", "MilionSeek", "Cloudflare", "OpenRouter"};
+            for (String prov : extraProviders) {
+                for (int mi = 1; mi <= 9; mi++) {
+                    String slug = prov.toLowerCase(java.util.Locale.ROOT).replace(" ", "_") + "/model-" + mi;
+                    manyModels.add(new net.liuhui.ai.hud.HarnessHudState.AvailableModelItem(
+                            slug, prov + " Model " + mi, prov + " gateway model " + mi, "high",
+                            mi % 2 == 0 ? java.util.List.of("low", "medium", "high") : java.util.List.of(),
+                            128_000, prov, "OK", 0, 150 + mi * 5, "MORE", false));
+                }
+            }
+            long nowMs = System.currentTimeMillis();
+            pickerSt.applyHelloAckRich(5, 800, 0L, "", false, 0L, false,
+                    "default", "✦ ChunkHelm", "Auto (Helium) · Low", "Owner",
+                    "auto", "low", "high", "xhigh", java.util.List.of("low", "medium", "high"),
+                    Boolean.TRUE, java.util.List.of(), java.util.List.of(), java.util.List.of(), false, null,
+                    manyModels, true, net.liuhui.ai.hud.HarnessHudState.OverviewData.EMPTY, false, nowMs, "CHAT",
+                    true, false, true, "", false, nowMs);
+            assertTrue(pickerSt.getAvailableModels().size() == 59,
+                    "V5.7.4 JNI probe loaded all 59 models across 6 extra providers");
+
+            io.setDisplaySize(1920.0f, 1080.0f);
+            ImGui.newFrame();
+            ImGui.pushFont(bake.fontBody(), (float) bake.bodyPx());
+            int renderedAll = AiImGuiStudio.renderModelPickerForProbe(pickerSt, 1920.0f, 1080.0f, 1.0f, "");
+            ImGui.popFont();
+            ImGui.render();
+            assertTrue(renderedAll == 59, "V5.7.4 JNI model picker rendered all 59 models without cap (got " + renderedAll + ")");
+
+            ImGui.newFrame();
+            ImGui.pushFont(bake.fontBody(), (float) bake.bodyPx());
+            int renderedNvidia = AiImGuiStudio.renderModelPickerForProbe(pickerSt, 1920.0f, 1080.0f, 1.0f, "nvidia");
+            ImGui.popFont();
+            ImGui.render();
+            assertTrue(renderedNvidia == 9, "V5.7.4 JNI model picker live search filtered to 9 NVIDIA NIM models (got " + renderedNvidia + ")");
+            net.liuhui.ai.hud.HudI18n.resetForTest();
+            System.out.println("  V574_OP_59MODEL_PICKER_SCROLL_OK: 59 models across 6 providers + live search rendered cleanly (0 IM_ASSERT)");
+
             System.out.println("ALL NATIVE IMGUI JNI PROBE TESTS PASSED (" + passed + " assertions, 0 failures)!");
         } finally {
             ImGui.destroyContext(ctx);

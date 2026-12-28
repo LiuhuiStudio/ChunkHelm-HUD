@@ -22,7 +22,7 @@ SRC_TEST = ROOT / "src" / "test" / "java"
 BUILD_DIR = ROOT / "build"
 CLASSES_MAIN = BUILD_DIR / "classes_main"
 CLASSES_TEST = BUILD_DIR / "classes_test"
-OUT_JAR = BUILD_DIR / "chunkhelm-hud-fabric-1.21.11-5.7.3.jar"
+OUT_JAR = BUILD_DIR / "chunkhelm-hud-fabric-1.21.11-5.7.4.jar"
 
 IMGUI_LIBS_DIR = ROOT / "libs_imgui"
 IMGUI_BINDING_JAR = IMGUI_LIBS_DIR / "imgui-java-binding-1.92.7.1.jar"
@@ -247,7 +247,7 @@ def main() -> None:
         meta = json.loads(zf.read("fabric.mod.json").decode("utf-8"))
         assert meta["id"] == "liuhui_ai_hud"
         assert meta["name"] == "ChunkHelm HUD", f"Expected name ChunkHelm HUD, got {meta.get('name')}"
-        assert meta["version"] == "5.7.3", f"Expected version 5.7.3, got {meta.get('version')}"
+        assert meta["version"] == "5.7.4", f"Expected version 5.7.4, got {meta.get('version')}"
         assert meta.get("mixins") == ["liuhui_ai_hud.mixins.json"], f"Unexpected mixins: {meta.get('mixins')}"
         assert "liuhui_ai_hud.mixins.json" in names, "Missing liuhui_ai_hud.mixins.json in JAR"
         for lic in [

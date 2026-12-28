@@ -15,7 +15,7 @@
 
 **ChunkHelm HUD** is the **100% optional, permanently `$0` MIT open-source** Fabric `1.21.11` client companion mod for **[ChunkHelm](https://mrgratitudemc.com)** Paper `1.21.11` servers. Players without this mod automatically use vanilla Paper Native Dialogs or Bedrock Floodgate Forms; players who install **ChunkHelm HUD** unlock a desktop-grade frosted obsidian AI workspace right inside Minecraft.
 
-### Key Highlights (`v5.7.3`)
+### Key Highlights (`v5.7.4`)
 
 - **Zero External HTTP & Zero Runtime Downloads**: Communicates **exclusively** with your joined Paper server via standard Minecraft Plugin Messaging packets (`PROTOCOL.md`). Makes **0** direct external HTTP calls and downloads **0** native libraries at runtime.
 - **Native Dear ImGui 1.92.7.1 Elevation UI**: 5-tier obsidian glass elevation surfaces, crisp 1px specular borders, `0.75x–3.20x` HiDPI scaling (`0 IM_ASSERT` crashes verified across 129 JNI native assertions + 8,121 pure-Java assertions).
@@ -33,7 +33,7 @@
 
 ### Installation
 
-1. Download `chunkhelm-hud-fabric-1.21.11-5.7.3.jar` from [Releases](https://github.com/LiuhuiStudio/ChunkHelm-HUD/releases/tag/v5.7.3).
+1. Download `chunkhelm-hud-fabric-1.21.11-5.7.4.jar` from [Releases](https://github.com/LiuhuiStudio/ChunkHelm-HUD/releases/tag/v5.7.4).
 2. Drop it into your `.minecraft/mods/` folder alongside Fabric API `1.21.11`.
 3. Join any server running **ChunkHelm** and press your bound HUD key (or run `/ai`).
 

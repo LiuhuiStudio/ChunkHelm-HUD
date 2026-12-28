@@ -943,7 +943,7 @@ public final class HarnessHudStateTest {
         assertEq(3, st.getServerProtocolMinor(), "v1.3 server reports protocolMinor=3");
         assertTrue(st.supportsV12() && st.supportsV13() && !st.supportsV14(), "supportsV12/13 true & supportsV14 false on v1.3 server");
 
-        assertEq("5.7.3", HarnessHudState.MOD_VERSION, "MOD_VERSION must match V5.7.3 (5.7.3)");
+        assertEq("5.7.4", HarnessHudState.MOD_VERSION, "MOD_VERSION must match V5.7.4 (5.7.4)");
     }
 
     private static void testHA_LazySessionPromotion() {
@@ -2369,7 +2369,7 @@ public final class HarnessHudStateTest {
         st.resetOnDisconnect();
 
         // 1. MOD_VERSION & Protocol v1.5 negotiation
-        assertEq("5.7.3", HarnessHudState.MOD_VERSION, "V5.7.3: MOD_VERSION=5.7.3");
+        assertEq("5.7.4", HarnessHudState.MOD_VERSION, "V5.7.4: MOD_VERSION=5.7.4");
         assertEq(5, HarnessHudState.PROTOCOL_MINOR, "V5.0: PROTOCOL_MINOR=5");
         assertEq("{\"op\":\"HELLO\",\"v\":1,\"protocolMinor\":5,\"modVersion\":\"5.4.4\",\"activeMode\":\"CHAT\"}",
                 HarnessHudState.buildHelloJson(5, "5.4.4", HarnessHudState.UiMode.CHAT),
@@ -2621,7 +2621,7 @@ public final class HarnessHudStateTest {
 
     private static void testV56_CustomAvatarSsrfPrivacyConfirmAndServerGating() throws Exception {
         // 1. Version alignment
-        assertEq("5.7.3", HarnessHudState.MOD_VERSION, "V5.7.3: MOD_VERSION bumped to 5.7.3");
+        assertEq("5.7.4", HarnessHudState.MOD_VERSION, "V5.7.4: MOD_VERSION bumped to 5.7.4");
 
         // 2. CustomAvatarLoader local file validation + square crop/scale + magic bytes + size/dim limits
         Path tmpDir = Files.createTempDirectory("liuhui_hud_v56_av_");
@@ -2756,7 +2756,7 @@ public final class HarnessHudStateTest {
     private static void testV57_LocalExportAndEphemeralCreativeIsolation() throws Exception {
         Path tmpDir = Files.createTempDirectory("liuhui_hud_v57_");
         try {
-            assertEq("5.7.3", HarnessHudState.MOD_VERSION, "V5.7.3: MOD_VERSION bumped to 5.7.3");
+            assertEq("5.7.4", HarnessHudState.MOD_VERSION, "V5.7.4: MOD_VERSION bumped to 5.7.4");
             String safeFn = HudChatExporter.sanitizeTitleForFilename("../../etc/passwd:bad*<>|?");
             assertTrue(!safeFn.contains("..") && !safeFn.contains("/") && !safeFn.contains("\\")
                     && !safeFn.contains(":") && !safeFn.contains("*"),
@@ -3142,7 +3142,72 @@ public final class HarnessHudStateTest {
                 }
                 assertEq("✦ ChunkHelm", HudI18n.localizePersonaBadge(""), "V5.7.3 OBS-P3-01: blank badge localized EN");
                 assertEq("✦ ChunkHelm", HudI18n.localizePersonaBadge("✦ 流徽助手"), "V5.7.3 OBS-P3-01: legacy badge localized EN");
-                assertEq("5.7.3", HarnessHudState.MOD_VERSION, "V5.7.3: HarnessHudState.MOD_VERSION == 5.7.3");
+                assertEq("5.7.4", HarnessHudState.MOD_VERSION, "V5.7.4: HarnessHudState.MOD_VERSION == 5.7.4");
+
+                // =========================================================================
+                // V5.7.4 P1: Instant Optimistic Model/Thinking Switch, Stale HELLO_ACK Guard & Error Revert
+                // =========================================================================
+                HudI18n.setMode(HudI18n.LangMode.EN_US);
+                HarnessHudState optSt = new HarnessHudState();
+                List<HarnessHudState.AvailableModelItem> optModels = List.of(
+                        new HarnessHudState.AvailableModelItem("auto", "Auto (Helium)", "Auto routing", "high",
+                                List.of("low", "medium", "high"), 128_000, "Auto", "OK", 0, 120, "AUTO", false),
+                        new HarnessHudState.AvailableModelItem("glm-4.7-flash", "GLM 4.7 Flash", "Zhipu fast", "high",
+                                List.of("low", "medium", "high"), 128_000, "Zhipu", "OK", 0, 180, "MORE", false),
+                        new HarnessHudState.AvailableModelItem("nvidia/nemotron-3-ultra-550b-a55b", "Nemotron 3 Ultra", "NVIDIA", "xhigh",
+                                List.of("low", "medium", "high", "xhigh"), 128_000, "NVIDIA NIM", "OK", 0, 210, "MORE", false)
+                );
+                long t0 = System.currentTimeMillis();
+                optSt.applyHelloAckRich(5, 800, 0L, "", false, 0L, false,
+                        "default", "✦ ChunkHelm", "Auto (Helium) · Low", "Owner",
+                        "auto", "low", "high", "xhigh", List.of("low", "medium", "high"),
+                        Boolean.TRUE, List.of(), List.of(), List.of(), false, null,
+                        optModels, true, HarnessHudState.OverviewData.EMPTY, false, t0, "CHAT",
+                        true, false, true, "", false, t0);
+                assertEq("auto", optSt.getActiveModelId(), "V5.7.4: initial model auto");
+                assertEq("low", optSt.getActiveThinkingEffort(), "V5.7.4: initial thinking low");
+                assertTrue(!optSt.isOptimisticModelPrefPending(), "V5.7.4: initially not pending");
+
+                // Click GLM 4.7 Flash + High thinking -> updates IMMEDIATELY (<1ms, before any server ACK!)
+                optSt.selectModelLocally("glm-4.7-flash");
+                optSt.selectSupportedStopByIndex(2); // "high"
+                assertEq("glm-4.7-flash", optSt.getActiveModelId(), "V5.7.4: instant optimistic activeModelId");
+                assertEq("GLM 4.7 Flash", optSt.getActiveModelShortLabel(), "V5.7.4: instant optimistic shortLabel");
+                assertEq("high", optSt.getActiveThinkingEffort(), "V5.7.4: instant optimistic thinking effort");
+                assertTrue(optSt.getModelBadge().contains("GLM 4.7 Flash"), "V5.7.4: instant optimistic pill badge: " + optSt.getModelBadge());
+                assertTrue(optSt.isOptimisticModelPrefPending(), "V5.7.4: pending flag active until server ACK");
+
+                // Out-of-order stale HELLO_ACK carrying old "auto"/"low" within 1500ms MUST NOT flicker back!
+                long tStale = System.currentTimeMillis();
+                optSt.applyHelloAckRich(5, 800, 0L, "", false, 0L, false,
+                        "default", "✦ ChunkHelm", "Auto (Helium) · Low", "Owner",
+                        "auto", "low", "high", "xhigh", List.of("low", "medium", "high"),
+                        Boolean.TRUE, List.of(), List.of(), List.of(), false, null,
+                        optModels, true, HarnessHudState.OverviewData.EMPTY, false, tStale, "CHAT",
+                        true, false, true, "", false, tStale);
+                assertEq("glm-4.7-flash", optSt.getActiveModelId(), "V5.7.4: stale HELLO_ACK does NOT flicker model back");
+                assertEq("high", optSt.getActiveThinkingEffort(), "V5.7.4: stale HELLO_ACK does NOT flicker thinking back");
+
+                // Confirming HELLO_ACK arrives -> reconciles cleanly and clears pending flag
+                long tConfirm = System.currentTimeMillis();
+                optSt.applyHelloAckRich(5, 800, 0L, "", false, 0L, false,
+                        "default", "✦ ChunkHelm", "GLM 4.7 Flash · High", "Owner",
+                        "glm-4.7-flash", "high", "high", "xhigh", List.of("low", "medium", "high"),
+                        Boolean.TRUE, List.of(), List.of(), List.of(), false, null,
+                        optModels, true, HarnessHudState.OverviewData.EMPTY, false, tConfirm, "CHAT",
+                        true, false, true, "✓ Model switched to GLM 4.7 Flash", false, tConfirm);
+                assertEq("glm-4.7-flash", optSt.getActiveModelId(), "V5.7.4: confirmed activeModelId");
+                assertEq("high", optSt.getActiveThinkingEffort(), "V5.7.4: confirmed activeThinkingEffort");
+                assertTrue(!optSt.isOptimisticModelPrefPending(), "V5.7.4: pending flag cleared after matching HELLO_ACK");
+
+                // Next optimistic switch rejected by explicit server control error -> reverts cleanly to last confirmed!
+                optSt.selectModelLocally("nvidia/nemotron-3-ultra-550b-a55b");
+                assertEq("nvidia/nemotron-3-ultra-550b-a55b", optSt.getActiveModelId(), "V5.7.4: optimistic switch to Nemotron");
+                optSt.applyErrorCard(0L, "", "MODEL_UNCONFIGURED", false, true, false,
+                        "Provider not configured for this model.", 0L, "", "", List.of(), "CHAT");
+                assertEq("glm-4.7-flash", optSt.getActiveModelId(), "V5.7.4: explicit MODEL_UNCONFIGURED reverts cleanly");
+                assertEq("high", optSt.getActiveThinkingEffort(), "V5.7.4: explicit MODEL_UNCONFIGURED restores thinking");
+                assertTrue(!optSt.isOptimisticModelPrefPending(), "V5.7.4: pending flag cleared on error revert");
             } finally {
                 HudI18n.resetForTest();
             }

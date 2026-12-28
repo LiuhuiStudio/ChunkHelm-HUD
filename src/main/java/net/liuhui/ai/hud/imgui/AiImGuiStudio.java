@@ -64,7 +64,8 @@ public final class AiImGuiStudio {
     private static final ImString modelSearchBuf = new ImString(96);
     private static final ImString cmdPaletteBuf = new ImString(128);
     private static boolean focusCmdPaletteNextFrame = false;
-    private static boolean showMoreModels = false;
+    private static boolean showMoreModels = true;
+    private static int lastModelPickerVisibleCount = 0;
 
     private static final float[] sliderScaleTmp = new float[1];
     private static boolean wasDraggingThinking = false;
@@ -2713,8 +2714,8 @@ public final class AiImGuiStudio {
     // =========================================================================
 
     private static float[] computeModelPickerRect(float fbW, float fbH, float s) {
-        float pw = Math.round(366.0f * s);
-        float ph = Math.round(Math.min(506.0f * s, fbH - 36.0f * s));
+        float pw = Math.round(380.0f * s);
+        float ph = Math.round(Math.min(548.0f * s, fbH - 32.0f * s));
         boolean hasAnchor = modelAnchor[0] > 1.0f || modelAnchor[1] > 1.0f;
         float px = hasAnchor
                 ? AiImGuiTheme.clamp(modelAnchor[0], 12.0f, fbW - pw - 12.0f)
@@ -2834,6 +2835,14 @@ public final class AiImGuiStudio {
                 AiImGuiTheme.POPUP_BORDER_COL, fbW, fbH, true);
     }
 
+    /** V5.7.4 JNI probe helper: renders the live model picker popover with all provider groups and returns visible model count. */
+    public static int renderModelPickerForProbe(HarnessHudState st, float fbW, float fbH, float s, String searchQuery) {
+        modelSearchBuf.set(searchQuery == null ? "" : searchQuery);
+        renderModelPickerPopover(st, fbW, fbH, s, System.currentTimeMillis(), 0.016f, 0.0f, 1.0f);
+        modelSearchBuf.set("");
+        return lastModelPickerVisibleCount;
+    }
+
     private static void renderModelPickerPopover(
             HarnessHudState st, float fbW, float fbH, float s, long now, float dt, float popSlideY, float popScale
     ) {
@@ -2860,9 +2869,11 @@ public final class AiImGuiStudio {
             float searchH = Math.round(32.0f * s);
             float searchBlockH = searchH + 18.0f * s;
 
-            // Header: bold title (left) + refresh & close buttons (right) + 1px divider
+            // Header: bold title + live total model count (left) + refresh & close buttons (right) + 1px divider
             AiImGuiRuntime.get().pushBoldFont();
-            String hdrTitle = st.canAdjustThinking() ? net.liuhui.ai.hud.HudI18n.t("Model & Thinking", "模型与思考深度") : net.liuhui.ai.hud.HudI18n.t("Select Model", "选择模型");
+            int totalModelsCount = st.getAvailableModels().size();
+            String baseHdr = st.canAdjustThinking() ? net.liuhui.ai.hud.HudI18n.t("Model & Thinking", "模型与思考深度") : net.liuhui.ai.hud.HudI18n.t("Select Model", "选择模型");
+            String hdrTitle = totalModelsCount > 0 ? (baseHdr + " (" + totalModelsCount + ")") : baseHdr;
             ImVec2 titleSz = ImGui.calcTextSize(hdrTitle);
             dl.addText(px + 16.0f * s, py + (headerH - titleSz.y) * 0.5f, AiImGuiTheme.TEXT_PRIMARY, hdrTitle);
             AiImGuiRuntime.get().popFontSafe();
@@ -2925,12 +2936,15 @@ public final class AiImGuiStudio {
                 normLabelCounts.put(key, normLabelCounts.getOrDefault(key, 0) + 1);
             }
 
-            // Scrollable 100% custom ImDrawList model list
+            lastModelPickerVisibleCount = visibleAll.size();
+
+            // Scrollable 100% custom ImDrawList model list (visible vertical scrollbar when >6 models)
             float listTopY = py + headerH + searchBlockH;
             float listH = Math.max(40.0f * s, ph - headerH - searchBlockH - footerH);
             ImGui.setCursorScreenPos(px, listTopY);
             ImGui.pushStyleVar(ImGuiStyleVar.WindowPadding, 10.0f * s, 2.0f * s);
-            ImGui.beginChild("##ModelGroups", pw, listH, ImGuiChildFlags.AlwaysUseWindowPadding, ImGuiWindowFlags.None);
+            int listFlags = visibleAll.size() > 6 ? ImGuiWindowFlags.AlwaysVerticalScrollbar : ImGuiWindowFlags.None;
+            ImGui.beginChild("##ModelGroups", pw, listH, ImGuiChildFlags.AlwaysUseWindowPadding, listFlags);
             float rowW = Math.max(120.0f, ImGui.getContentRegionAvailX());
 
             renderModelTierSection(st, net.liuhui.ai.hud.HudI18n.t("Auto Routing", "智能路由"), tiers.get("AUTO"), normLabelCounts, rowW, s);
@@ -2959,7 +2973,21 @@ public final class AiImGuiStudio {
                 if (tClick) showMoreModels = !showMoreModels;
                 if (expanded) {
                     ImGui.dummy(0, 2.0f * s);
-                    renderModelTierSection(st, null, moreList, normLabelCounts, rowW, s);
+                    // V5.7.4: Group extra-provider models clearly by configured providerGroup with count indicator
+                    Map<String, List<HarnessHudState.AvailableModelItem>> byProvider = new LinkedHashMap<>();
+                    for (HarnessHudState.AvailableModelItem m : moreList) {
+                        String pg = (m.providerGroup() == null || m.providerGroup().isBlank())
+                                ? "Models" : m.providerGroup().trim();
+                        byProvider.computeIfAbsent(pg, k -> new ArrayList<>()).add(m);
+                    }
+                    if (byProvider.size() <= 1) {
+                        renderModelTierSection(st, null, moreList, normLabelCounts, rowW, s);
+                    } else {
+                        for (Map.Entry<String, List<HarnessHudState.AvailableModelItem>> pe : byProvider.entrySet()) {
+                            String pgHdr = pe.getKey() + " (" + pe.getValue().size() + ")";
+                            renderModelTierSection(st, pgHdr, pe.getValue(), normLabelCounts, rowW, s);
+                        }
+                    }
                 }
             }
             if (visibleAll.isEmpty()) {
