@@ -79,7 +79,7 @@ public final class HudFeedAndComposerRenderer {
 
         // Slot 1 (TOP-LEFT FIRST): ✦ Agent (with live unread badge!)
         boolean agentAct = st.getUiMode() == HarnessHudState.UiMode.AGENT;
-        y = drawIconRailBtn(ctx, tr, bx, y, btnSz, "✦", net.liuhui.ai.hud.HudI18n.t("Personal Agent", "私人代理"),
+        y = drawIconRailBtn(ctx, tr, bx, y, btnSz, "✦", net.liuhui.ai.hud.HudI18n.t("Personal Agent"),
                 agentAct, CodexChromeRenderer.COL_AGENT_ACCENT, st.getAgentUnreadCount(),
                 mouseX, mouseY, rx + rw + 4, hits, () -> {
                     playClick.accept(1.15f);
@@ -94,7 +94,7 @@ public final class HudFeedAndComposerRenderer {
 
         // Slot 2: 💬 Chat (pure conversational mode)
         boolean chatAct = st.getUiMode() == HarnessHudState.UiMode.CHAT;
-        y = drawIconRailBtn(ctx, tr, bx, y, btnSz, "○", net.liuhui.ai.hud.HudI18n.t("Chat", "对话"),
+        y = drawIconRailBtn(ctx, tr, bx, y, btnSz, "○", net.liuhui.ai.hud.HudI18n.t("Chat"),
                 chatAct, CodexChromeRenderer.COL_CHAT_ACCENT, 0,
                 mouseX, mouseY, rx + rw + 4, hits, () -> {
                     playClick.accept(1.1f);
@@ -106,7 +106,7 @@ public final class HudFeedAndComposerRenderer {
         // Slot 3: ⚡ Harness (Antigravity engineering workbench — hidden when !canUseHarness!)
         if (st.canUseHarness()) {
             boolean harnessAct = st.getUiMode() == HarnessHudState.UiMode.HARNESS;
-            y = drawIconRailBtn(ctx, tr, bx, y, btnSz, "⚡", net.liuhui.ai.hud.HudI18n.t("Ops Harness", "工程台"),
+            y = drawIconRailBtn(ctx, tr, bx, y, btnSz, "⚡", net.liuhui.ai.hud.HudI18n.t("Ops Harness"),
                     harnessAct, CodexChromeRenderer.COL_HARNESS_ACCENT, 0,
                     mouseX, mouseY, rx + rw + 4, hits, () -> {
                         playClick.accept(1.1f);
@@ -122,7 +122,7 @@ public final class HudFeedAndComposerRenderer {
 
         // Slot 4: ≡ History drawer toggle
         boolean histAct = st.isHistoryDrawerOpen();
-        y = drawIconRailBtn(ctx, tr, bx, y, btnSz, "≡", histAct ? net.liuhui.ai.hud.HudI18n.t("Hide History", "收起历史") : net.liuhui.ai.hud.HudI18n.t("History & Personas", "历史与风格"),
+        y = drawIconRailBtn(ctx, tr, bx, y, btnSz, "≡", histAct ? net.liuhui.ai.hud.HudI18n.t("Hide History") : net.liuhui.ai.hud.HudI18n.t("History & Personas"),
                 histAct, CodexChromeRenderer.COL_BLUE_TEXT, 0,
                 mouseX, mouseY, rx + rw + 4, hits, () -> {
                     playClick.accept(1.1f);
@@ -132,7 +132,7 @@ public final class HudFeedAndComposerRenderer {
         y += gap;
 
         // Slot 5: + New Chat
-        drawIconRailBtn(ctx, tr, bx, y, btnSz, "+", net.liuhui.ai.hud.HudI18n.t("New Chat", "新建对话"),
+        drawIconRailBtn(ctx, tr, bx, y, btnSz, "+", net.liuhui.ai.hud.HudI18n.t("New Chat"),
                 false, CodexChromeRenderer.COL_TEXT, 0,
                 mouseX, mouseY, rx + rw + 4, hits, () -> {
                     playClick.accept(1.2f);
@@ -142,7 +142,7 @@ public final class HudFeedAndComposerRenderer {
         // Bottom: ⚙ Settings + Player Avatar
         int gearY = sh - btnSz - Math.max(6, Math.round(8 * s));
         boolean setAct = st.getPopoverMode() == HarnessHudState.PopoverMode.SETTINGS;
-        drawIconRailBtn(ctx, tr, bx, gearY, btnSz, "⚙", net.liuhui.ai.hud.HudI18n.t("Settings & Scale", "设置与缩放"),
+        drawIconRailBtn(ctx, tr, bx, gearY, btnSz, "⚙", net.liuhui.ai.hud.HudI18n.t("Settings & Scale"),
                 setAct, CodexChromeRenderer.COL_BLUE_TEXT, 0,
                 mouseX, mouseY, rx + rw + 4, hits, () -> {
                     playClick.accept(1.1f);
@@ -158,7 +158,7 @@ public final class HudFeedAndComposerRenderer {
             ctx.method_25294(avX + avSz - 4, avY + avSz - 4, avX + avSz + 1, avY + avSz + 1, CodexChromeRenderer.COL_RAIL);
             ctx.method_25294(avX + avSz - 3, avY + avSz - 3, avX + avSz, avY + avSz, dotCol);
             if (inRect(mouseX, mouseY, avX, avY, avSz, avSz)) {
-                pendingTooltipText = resolveLocalPlayerName(client) + (st.isConnected() ? net.liuhui.ai.hud.HudI18n.t(" · Connected", " · 已连接") : net.liuhui.ai.hud.HudI18n.t(" · Disconnected", " · 未连接"));
+                pendingTooltipText = resolveLocalPlayerName(client) + (st.isConnected() ? net.liuhui.ai.hud.HudI18n.t(" · Connected") : net.liuhui.ai.hud.HudI18n.t(" · Disconnected"));
                 pendingTooltipX = rx + rw + 4;
                 pendingTooltipY = avY + 2;
             }
@@ -219,11 +219,11 @@ public final class HudFeedAndComposerRenderer {
         ctx.method_25294(rx + rw - 1, 0, rx + rw, sh, CodexChromeRenderer.COL_DIVIDER);
 
         int y = Math.max(7, Math.round(9 * s));
-        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("History", "历史对话"), rx + 10, y + 2, CodexChromeRenderer.COL_TEXT);
-        int newW = tr.method_1727(net.liuhui.ai.hud.HudI18n.t("+ New", "+ 新建")) + 8;
+        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("History"), rx + 10, y + 2, CodexChromeRenderer.COL_TEXT);
+        int newW = tr.method_1727(net.liuhui.ai.hud.HudI18n.t("+ New")) + 8;
         int newX = rx + rw - newW - 6;
         if (inRect(mouseX, mouseY, newX, y, newW, 14)) CodexChromeRenderer.drawHoverPill(ctx, newX, y, newW, 14);
-        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("+ New", "+ 新建"), newX + 4, y + 3, CodexChromeRenderer.COL_BLUE_TEXT);
+        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("+ New"), newX + 4, y + 3, CodexChromeRenderer.COL_BLUE_TEXT);
         hits.add(new HudLayoutMetrics.HitBox(newX, y, newW, 14, () -> {
             playClick.accept(1.15f);
             HarnessHudState.triggerNewChat(st, HarnessNetworking::sendNewChat);
@@ -241,14 +241,14 @@ public final class HudFeedAndComposerRenderer {
             for (HarnessHudState.SessionItem sess : sessions) {
                 if (sess.active()) { pinned = sess; break; }
             }
-            ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Pinned", "置顶"), rx + 10, y, CodexChromeRenderer.COL_DIM);
+            ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Pinned"), rx + 10, y, CodexChromeRenderer.COL_DIM);
             y += 11;
             if (y + rowH <= listBottom) {
                 y = drawHistorySessionRow(ctx, tr, rx + 6, y, rw - 12, rowH, pinned, allowDelete, mouseX, mouseY, now, st, hits, playClick);
             }
             if (y + 18 <= listBottom) {
                 y += 4;
-                ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Recent", "最近"), rx + 10, y, CodexChromeRenderer.COL_DIM);
+                ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Recent"), rx + 10, y, CodexChromeRenderer.COL_DIM);
                 y += 11;
                 for (HarnessHudState.SessionItem sess : sessions) {
                     if (sess.id().equals(pinned.id())) continue;
@@ -257,16 +257,16 @@ public final class HudFeedAndComposerRenderer {
                 }
             }
         } else {
-            ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("No saved chats yet", "暂无历史对话"), rx + 10, y, CodexChromeRenderer.COL_DIM);
+            ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("No saved chats yet"), rx + 10, y, CodexChromeRenderer.COL_DIM);
         }
 
-        // Bottom: Compact Persona Style Switcher (NO longer called "私人 Bot"!)
+        // Bottom: Compact Persona Style Switcher (NO longer called " Bot"!)
         int sy = sh - styleSectionH;
         ctx.method_25294(rx + 8, sy, rx + rw - 8, sy + 1, CodexChromeRenderer.COL_DIVIDER);
         sy += 6;
-        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Personas", "对话风格"), rx + 10, sy + 1, CodexChromeRenderer.COL_DIM);
+        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Personas"), rx + 10, sy + 1, CodexChromeRenderer.COL_DIM);
         boolean canCreate = st.canCreateCustomBot();
-        String addStyleLbl = canCreate ? net.liuhui.ai.hud.HudI18n.t("+ New Persona", "+ 新建风格") : net.liuhui.ai.hud.HudI18n.t("Full", "已满");
+        String addStyleLbl = canCreate ? net.liuhui.ai.hud.HudI18n.t("+ New Persona") : net.liuhui.ai.hud.HudI18n.t("Full");
         int addW = tr.method_1727(addStyleLbl) + 6;
         int addX = rx + rw - addW - 6;
         if (canCreate && inRect(mouseX, mouseY, addX, sy - 1, addW, 13)) {
@@ -301,7 +301,7 @@ public final class HudFeedAndComposerRenderer {
         if (sy + 14 <= sh - 2) {
             boolean mHov = inRect(mouseX, mouseY, rx + 6, sy, rw - 12, 14);
             if (mHov) CodexChromeRenderer.drawHoverPill(ctx, rx + 6, sy, rw - 12, 14);
-            ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("⋯ All Personas", "⋯ 全部预设风格"), rx + 10, sy + 3, CodexChromeRenderer.COL_MUTED);
+            ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("⋯ All Personas"), rx + 10, sy + 3, CodexChromeRenderer.COL_MUTED);
             hits.add(new HudLayoutMetrics.HitBox(rx + 6, sy, rw - 12, 14, () -> {
                 playClick.accept(1.1f);
                 st.togglePopover(HarnessHudState.PopoverMode.PRESET_PICKER);
@@ -318,11 +318,11 @@ public final class HudFeedAndComposerRenderer {
         boolean rowHov = inRect(mouseX, mouseY, x, y, w, h);
         boolean pendingDel = st.isPendingDeleteSession(s.id(), now);
         if (s.active() || rowHov) CodexChromeRenderer.drawHoverPill(ctx, x, y, w, h);
-        String label = s.title().isBlank() ? net.liuhui.ai.hud.HudI18n.t("Untitled Chat", "未命名对话") : s.title();
+        String label = s.title().isBlank() ? net.liuhui.ai.hud.HudI18n.t("Untitled Chat") : s.title();
         boolean supportsV12 = st.supportsV12();
         boolean showDel = allowDelete && (rowHov || (supportsV12 && pendingDel));
         if (showDel) {
-            String delLbl = (supportsV12 && pendingDel) ? net.liuhui.ai.hud.HudI18n.t("Sure?", "确认?") : "×";
+            String delLbl = (supportsV12 && pendingDel) ? net.liuhui.ai.hud.HudI18n.t("Sure?") : "×";
             int delW = tr.method_1727(delLbl) + 6;
             int delX = x + w - delW - 2;
             ctx.method_25303(tr, trim(tr, label, Math.max(24, w - delW - 10)), x + 5, y + (h - 8) / 2,
@@ -337,7 +337,7 @@ public final class HudFeedAndComposerRenderer {
             hits.add(new HudLayoutMetrics.HitBox(delX, y, delW, h, () -> {
                 if (!st.supportsV12()) {
                     playClick.accept(0.85f);
-                    st.setStatusNotice(st.getUnsupportedReasonLabel(2) + net.liuhui.ai.hud.HudI18n.t("; deleting sessions unsupported", "，不支持删除会话"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+                    st.setStatusNotice(st.getUnsupportedReasonLabel(2) + net.liuhui.ai.hud.HudI18n.t("; deleting sessions unsupported"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
                     return;
                 }
                 if (st.requestDeleteSessionConfirm(sid, System.currentTimeMillis())) {
@@ -378,7 +378,7 @@ public final class HudFeedAndComposerRenderer {
         boolean showDel = p.custom() && (hov || pendingDel) && st.supportsV12();
         int rightReserve = 6;
         if (showDel) {
-            String delLbl = pendingDel ? net.liuhui.ai.hud.HudI18n.t("Sure?", "确认?") : "×";
+            String delLbl = pendingDel ? net.liuhui.ai.hud.HudI18n.t("Sure?") : "×";
             int delW = tr.method_1727(delLbl) + 6;
             int delX = x + w - delW - 2;
             rightReserve = delW + 6;
@@ -447,7 +447,7 @@ public final class HudFeedAndComposerRenderer {
 
         if (mode != HarnessHudState.UiMode.CHAT) {
             boolean drawerVis = st.isRightDrawerActuallyVisible(layout);
-            String rrLbl = compact ? "◫" : (drawerVis ? net.liuhui.ai.hud.HudI18n.t("◫ Hide", "◫ 收起") : net.liuhui.ai.hud.HudI18n.t("◫ Panel", "◫ 面板"));
+            String rrLbl = compact ? "◫" : (drawerVis ? net.liuhui.ai.hud.HudI18n.t("◫ Hide") : net.liuhui.ai.hud.HudI18n.t("◫ Panel"));
             int rrW = tr.method_1727(rrLbl) + 8;
             btnX -= (rrW + 2);
             if (inRect(mouseX, mouseY, btnX, midY, rrW, 18)) CodexChromeRenderer.drawHoverPill(ctx, btnX, midY, rrW, 18);
@@ -483,7 +483,7 @@ public final class HudFeedAndComposerRenderer {
 
         int maxPillW = Math.max(40, btnX - lx - 6);
         if (mode == HarnessHudState.UiMode.AGENT) {
-            String agLbl = trim(tr, st.getAgentName() + (st.isAgentConnected() ? net.liuhui.ai.hud.HudI18n.t(" · Connected", " · 已连接") : net.liuhui.ai.hud.HudI18n.t(" · Offline", " · 离线")), maxPillW - 10);
+            String agLbl = trim(tr, st.getAgentName() + (st.isAgentConnected() ? net.liuhui.ai.hud.HudI18n.t(" · Connected") : net.liuhui.ai.hud.HudI18n.t(" · Offline")), maxPillW - 10);
             int pw = Math.min(maxPillW, tr.method_1727(agLbl) + 12);
             CodexChromeRenderer.drawBorderedBox(ctx, lx, midY + 1, pw, 16,
                     CodexChromeRenderer.COL_AGENT_SOFT_BG, CodexChromeRenderer.COL_AGENT_BORDER);
@@ -575,7 +575,7 @@ public final class HudFeedAndComposerRenderer {
         ctx.method_25303(tr, trim(tr, st.getAgentName(), pw - nameRightPad), px + 32, ry + 12, CodexChromeRenderer.COL_TEXT);
         int dotCol = st.isAgentConnected() ? CodexChromeRenderer.COL_EMERALD : CodexChromeRenderer.COL_AMBER;
         ctx.method_25294(px + 32, ry + 26, px + 37, ry + 31, dotCol);
-        ctx.method_25303(tr, st.isAgentConnected() ? net.liuhui.ai.hud.HudI18n.t("Connected", "已连接") : net.liuhui.ai.hud.HudI18n.t("Offline", "离线"), px + 40, ry + 25,
+        ctx.method_25303(tr, st.isAgentConnected() ? net.liuhui.ai.hud.HudI18n.t("Connected") : net.liuhui.ai.hud.HudI18n.t("Offline"), px + 40, ry + 25,
                 st.isAgentConnected() ? CodexChromeRenderer.COL_EMERALD : CodexChromeRenderer.COL_AMBER);
         if (isOverlay) {
             int cx = rx + rw - 20, cy = ry + 8;
@@ -587,7 +587,7 @@ public final class HudFeedAndComposerRenderer {
             }));
         }
 
-        // 3 compact tabs: 概览 / 预定任务 / 新建任务
+        // 3 compact tabs: / /
         int tabY = ry + 42;
         int tabW = (rw - 16) / 3;
         HarnessHudState.AgentDrawerTab[] tabs = HarnessHudState.AgentDrawerTab.values();
@@ -599,7 +599,7 @@ public final class HudFeedAndComposerRenderer {
             if (sel) CodexChromeRenderer.drawBorderedBox(ctx, tx, tabY, tabW - 2, 17,
                     CodexChromeRenderer.COL_AGENT_SOFT_BG, CodexChromeRenderer.COL_AGENT_BORDER);
             else if (hov) CodexChromeRenderer.drawHoverPill(ctx, tx, tabY, tabW - 2, 17);
-            String tl = t == HarnessHudState.AgentDrawerTab.TASKS ? net.liuhui.ai.hud.HudI18n.t("Tasks", "任务") : (t == HarnessHudState.AgentDrawerTab.CREATE ? net.liuhui.ai.hud.HudI18n.t("New", "新建") : net.liuhui.ai.hud.HudI18n.t("Overview", "概览"));
+            String tl = t == HarnessHudState.AgentDrawerTab.TASKS ? net.liuhui.ai.hud.HudI18n.t("Tasks") : (t == HarnessHudState.AgentDrawerTab.CREATE ? net.liuhui.ai.hud.HudI18n.t("New") : net.liuhui.ai.hud.HudI18n.t("Overview"));
             int lw = tr.method_1727(tl);
             ctx.method_25303(tr, tl, tx + Math.max(2, (tabW - 2 - lw) / 2), tabY + 5,
                     sel ? CodexChromeRenderer.COL_AGENT_ACCENT : CodexChromeRenderer.COL_MUTED);
@@ -626,9 +626,9 @@ public final class HudFeedAndComposerRenderer {
                 // Scheduled tasks summary card
                 CodexChromeRenderer.drawBorderedBox(ctx, px, y, pw, 48,
                         CodexChromeRenderer.COL_AGENT_SOFT_BG, CodexChromeRenderer.COL_AGENT_BORDER);
-                ctx.method_25303(tr, tasks.size() + net.liuhui.ai.hud.HudI18n.t(" scheduled tasks", " 项预定任务"), px + 8, y + 7, CodexChromeRenderer.COL_TEXT);
-                ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Zero-LLM", "零模型消耗"), px + pw - tr.method_1727(net.liuhui.ai.hud.HudI18n.t("Zero-LLM", "零模型消耗")) - 7, y + 7, CodexChromeRenderer.COL_EMERALD);
-                String nextDesc = net.liuhui.ai.hud.HudI18n.t("Click New to add a reminder", "点「新建」添加定时提醒");
+                ctx.method_25303(tr, tasks.size() + net.liuhui.ai.hud.HudI18n.t(" scheduled tasks"), px + 8, y + 7, CodexChromeRenderer.COL_TEXT);
+                ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Zero-LLM"), px + pw - tr.method_1727(net.liuhui.ai.hud.HudI18n.t("Zero-LLM")) - 7, y + 7, CodexChromeRenderer.COL_EMERALD);
+                String nextDesc = net.liuhui.ai.hud.HudI18n.t("Click New to add a reminder");
                 if (!tasks.isEmpty()) {
                     HarnessHudState.AgentTaskItem nt = tasks.get(0);
                     nextDesc = nt.title() + " · " + nt.formatCountdown(now);
@@ -641,10 +641,10 @@ public final class HudFeedAndComposerRenderer {
                 y += 56;
 
                 // Today's Activity Timeline
-                ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Today", "今天"), px + 2, y, CodexChromeRenderer.COL_DIM);
+                ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Today"), px + 2, y, CodexChromeRenderer.COL_DIM);
                 y += 13;
                 if (inbox.isEmpty()) {
-                    ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("No agent alerts yet", "暂无代理通知记录"), px + 2, y, CodexChromeRenderer.COL_DIM);
+                    ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("No agent alerts yet"), px + 2, y, CodexChromeRenderer.COL_DIM);
                 } else {
                     for (HarnessHudState.AgentInboxItem item : inbox) {
                         String glyph = item.isUnread() ? "●" : (item.isSnoozed() ? "◷" : "✓");
@@ -667,12 +667,12 @@ public final class HudFeedAndComposerRenderer {
                 ctx.method_44379(rx + 1, viewTop, rx + rw, viewBot);
                 y -= scrollY;
 
-                // + 新建定时任务 button
+                // + button
                 boolean newHov = inRect(mouseX, mouseY, px, y, pw, 19) && mouseY >= viewTop && mouseY <= viewBot;
                 CodexChromeRenderer.drawBorderedBox(ctx, px, y, pw, 19,
                         newHov ? 0xFF282B44 : CodexChromeRenderer.COL_AGENT_SOFT_BG,
                         CodexChromeRenderer.COL_AGENT_BORDER);
-                String nLbl = net.liuhui.ai.hud.HudI18n.t("+ New Task", "+ 新建定时任务");
+                String nLbl = net.liuhui.ai.hud.HudI18n.t("+ New Task");
                 ctx.method_25303(tr, nLbl, px + (pw - tr.method_1727(nLbl)) / 2, y + 6, CodexChromeRenderer.COL_AGENT_ACCENT);
                 addClampedHitBox(hits, px, y, pw, 19, viewTop, viewBot, () -> {
                     playClick.accept(1.15f);
@@ -683,7 +683,7 @@ public final class HudFeedAndComposerRenderer {
                 y += 25;
 
                 if (tasks.isEmpty()) {
-                    ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("No scheduled tasks yet", "还没有预定任务"), px + 2, y, CodexChromeRenderer.COL_DIM);
+                    ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("No scheduled tasks yet"), px + 2, y, CodexChromeRenderer.COL_DIM);
                 } else {
                     for (HarnessHudState.AgentTaskItem t : tasks) {
                         CodexChromeRenderer.drawBorderedBox(ctx, px, y, pw, 38,
@@ -695,7 +695,7 @@ public final class HudFeedAndComposerRenderer {
                                 t.enabled() ? CodexChromeRenderer.COL_AGENT_ACCENT : CodexChromeRenderer.COL_DIM);
 
                         // Enable/Disable toggle
-                        String togLbl = t.enabled() ? net.liuhui.ai.hud.HudI18n.t("On", "开") : net.liuhui.ai.hud.HudI18n.t("Off", "关");
+                        String togLbl = t.enabled() ? net.liuhui.ai.hud.HudI18n.t("On") : net.liuhui.ai.hud.HudI18n.t("Off");
                         int togX = px + pw - 36;
                         CodexChromeRenderer.drawSubtlePill(ctx, togX, y + 6, 18, 14);
                         ctx.method_25303(tr, togLbl, togX + 5, y + 9,
@@ -726,24 +726,24 @@ public final class HudFeedAndComposerRenderer {
                 ctx.method_44379(rx + 1, viewTop, rx + rw - (isOverlay ? 1 : 0), viewBot);
                 y -= scrollY;
 
-                ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Zero-LLM · Scheduler", "零模型消耗 · 定时引擎"), px, y, CodexChromeRenderer.COL_EMERALD);
+                ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Zero-LLM · Scheduler"), px, y, CodexChromeRenderer.COL_EMERALD);
                 y += 14;
                 // Title input
-                ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Title", "标题"), px, y, CodexChromeRenderer.COL_MUTED);
+                ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Title"), px, y, CodexChromeRenderer.COL_MUTED);
                 y += 11;
-                y = drawTaskField(ctx, tr, px, y, pw, 18, st.getTaskTitle(), net.liuhui.ai.hud.HudI18n.t("Save Selection Reminder", "保存选区提醒"),
+                y = drawTaskField(ctx, tr, px, y, pw, 18, st.getTaskTitle(), net.liuhui.ai.hud.HudI18n.t("Save Selection Reminder"),
                         st.getTaskFocusField() == 0, now, viewTop, viewBot, hits, () -> st.setTaskFocusField(0));
 
                 // Message input
-                ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Message", "提醒内容"), px, y, CodexChromeRenderer.COL_MUTED);
+                ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Message"), px, y, CodexChromeRenderer.COL_MUTED);
                 y += 11;
-                y = drawTaskField(ctx, tr, px, y, pw, 18, st.getTaskMessage(), net.liuhui.ai.hud.HudI18n.t("Remember to save your FAWE selection!", "别忘了保存 FAWE 选区！"),
+                y = drawTaskField(ctx, tr, px, y, pw, 18, st.getTaskMessage(), net.liuhui.ai.hud.HudI18n.t("Remember to save your FAWE selection!"),
                         st.getTaskFocusField() == 1, now, viewTop, viewBot, hits, () -> st.setTaskFocusField(1));
 
                 // Trigger type selector
-                ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Trigger", "触发规则"), px, y, CodexChromeRenderer.COL_MUTED);
+                ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Trigger"), px, y, CodexChromeRenderer.COL_MUTED);
                 y += 11;
-                String[][] trigs = {{"INTERVAL", net.liuhui.ai.hud.HudI18n.t("Every N min", "每隔N分")}, {"ONCE_DELAY", net.liuhui.ai.hud.HudI18n.t("Delay", "延迟触发")}, {"DAILY_TIME", net.liuhui.ai.hud.HudI18n.t("Daily", "每日")}, {"ON_LOGIN", net.liuhui.ai.hud.HudI18n.t("On Login", "上线")}};
+                String[][] trigs = {{"INTERVAL", net.liuhui.ai.hud.HudI18n.t("Every N min")}, {"ONCE_DELAY", net.liuhui.ai.hud.HudI18n.t("Delay")}, {"DAILY_TIME", net.liuhui.ai.hud.HudI18n.t("Daily")}, {"ON_LOGIN", net.liuhui.ai.hud.HudI18n.t("On Login")}};
                 int tw = (pw - 6) / 2;
                 for (int i = 0; i < trigs.length; i++) {
                     int tx = px + (i % 2) * (tw + 6);
@@ -764,8 +764,8 @@ public final class HudFeedAndComposerRenderer {
 
                 // Value input (seconds / minutes / HH:mm)
                 if (!"ON_LOGIN".equals(st.getTaskTriggerType())) {
-                    String valLabel = "DAILY_TIME".equals(st.getTaskTriggerType()) ? net.liuhui.ai.hud.HudI18n.t("Time (HH:mm)", "时间 (HH:mm)")
-                            : ("ONCE_DELAY".equals(st.getTaskTriggerType()) ? net.liuhui.ai.hud.HudI18n.t("Delay (e.g. 30s / 10m)", "延迟 (如 30s / 10)") : net.liuhui.ai.hud.HudI18n.t("Interval (min or 60s)", "间隔 (分钟 或 60s)"));
+                    String valLabel = "DAILY_TIME".equals(st.getTaskTriggerType()) ? net.liuhui.ai.hud.HudI18n.t("Time (HH:mm)")
+                            : ("ONCE_DELAY".equals(st.getTaskTriggerType()) ? net.liuhui.ai.hud.HudI18n.t("Delay (e.g. 30s / 10m)") : net.liuhui.ai.hud.HudI18n.t("Interval (min or 60s)"));
                     ctx.method_25303(tr, valLabel, px, y, CodexChromeRenderer.COL_MUTED);
                     y += 11;
                     String valPh = "DAILY_TIME".equals(st.getTaskTriggerType()) ? "20:00"
@@ -775,9 +775,9 @@ public final class HudFeedAndComposerRenderer {
                 }
 
                 // Notify mode
-                ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Notify Via", "提醒方式"), px, y, CodexChromeRenderer.COL_MUTED);
+                ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Notify Via"), px, y, CodexChromeRenderer.COL_MUTED);
                 y += 11;
-                String[][] nModes = {{"TOAST", net.liuhui.ai.hud.HudI18n.t("Toast", "弹窗")}, {"CHAT", net.liuhui.ai.hud.HudI18n.t("Chat", "聊天")}, {"SILENT", net.liuhui.ai.hud.HudI18n.t("Silent", "静默")}};
+                String[][] nModes = {{"TOAST", net.liuhui.ai.hud.HudI18n.t("Toast")}, {"CHAT", net.liuhui.ai.hud.HudI18n.t("Chat")}, {"SILENT", net.liuhui.ai.hud.HudI18n.t("Silent")}};
                 int nw = (pw - 8) / 3;
                 for (int i = 0; i < nModes.length; i++) {
                     int nx = px + i * (nw + 4);
@@ -801,7 +801,7 @@ public final class HudFeedAndComposerRenderer {
                 CodexChromeRenderer.drawBorderedBox(ctx, px, y, pw, 19,
                         (ready && !pending) ? 0xFF4F46E5 : CodexChromeRenderer.COL_CARD,
                         (ready && !pending) ? CodexChromeRenderer.COL_AGENT_ACCENT : CodexChromeRenderer.COL_CARD_BORDER);
-                String sLbl = pending ? net.liuhui.ai.hud.HudI18n.t("Submitting...", "提交中...") : net.liuhui.ai.hud.HudI18n.t("Create Task (Zero-LLM)", "创建任务 (零消耗)");
+                String sLbl = pending ? net.liuhui.ai.hud.HudI18n.t("Submitting...") : net.liuhui.ai.hud.HudI18n.t("Create Task (Zero-LLM)");
                 ctx.method_25303(tr, sLbl, px + (pw - tr.method_1727(sLbl)) / 2, y + 6,
                         (ready && !pending) ? 0xFFFFFFFF : CodexChromeRenderer.COL_DIM);
                 addClampedHitBox(hits, px, y, pw, 19, viewTop, viewBot, () -> {
@@ -823,17 +823,17 @@ public final class HudFeedAndComposerRenderer {
 
     /**
      * V4-HUD04 / V4-SCH04 / Carbon P2-03: Validates inputs strictly (zero silent 30-min fallback!),
-     * supports explicit seconds suffix ("30s", "45秒"), and keeps draft intact until AGENT_SYNC confirms.
+     * supports explicit seconds suffix ("30s", "45"), and keeps draft intact until AGENT_SYNC confirms.
      */
     public static boolean submitCreateAgentTask(HarnessHudState st) {
         String title = st.getTaskTitle().trim();
         String msg = st.getTaskMessage().trim();
         if (title.isEmpty()) {
-            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Please enter a task title", "请填写任务标题"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Please enter a task title"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
             return false;
         }
         if (msg.isEmpty()) {
-            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Please enter a reminder message", "请填写提醒内容"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Please enter a reminder message"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
             return false;
         }
         String trig = st.getTaskTriggerType();
@@ -842,15 +842,15 @@ public final class HudFeedAndComposerRenderer {
         if ("DAILY_TIME".equals(trig)) {
             hhmm = st.getTaskValueInput().trim();
             if (!HarnessHudState.validateDailyHHMM(hhmm)) {
-                st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Time format must be HH:mm (e.g. 20:00)", "时间格式须为 HH:mm（例如 20:00）"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+                st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Time format must be HH:mm (e.g. 20:00)"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
                 return false;
             }
         } else if ("INTERVAL".equals(trig) || "ONCE_DELAY".equals(trig)) {
             intervalSec = HarnessHudState.parseTaskIntervalSeconds(trig, st.getTaskValueInput());
             if (intervalSec < 0) {
                 String hint = "INTERVAL".equals(trig)
-                        ? net.liuhui.ai.hud.HudI18n.t("Enter a valid interval (>= 60s or 1m)", "间隔须为有效数值（至少 60s 或 1 分钟）")
-                        : net.liuhui.ai.hud.HudI18n.t("Enter a valid delay (e.g. 30s or 10m)", "延迟须为有效数值（例如 30s、45秒 或 10）");
+                        ? net.liuhui.ai.hud.HudI18n.t("Enter a valid interval (>= 60s or 1m)")
+                        : net.liuhui.ai.hud.HudI18n.t("Enter a valid delay (e.g. 30s or 10m)");
                 st.setStatusNotice(hint, HarnessHudState.STATUS_NOTICE_DURATION_MS);
                 return false;
             }
@@ -859,7 +859,7 @@ public final class HudFeedAndComposerRenderer {
                 title, msg, trig, intervalSec, hhmm, st.getTaskNotifyMode());
         if (sent) {
             st.markPendingAgentTaskCreate(true);
-            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Task submitted, awaiting server...", "已提交创建请求，等待服务端确认..."), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Task submitted, awaiting server..."), HarnessHudState.STATUS_NOTICE_DURATION_MS);
         } else {
             st.markPendingAgentTaskCreate(false);
         }
@@ -897,7 +897,7 @@ public final class HudFeedAndComposerRenderer {
         }
 
         int px = rx + 8, pw = rw - 16;
-        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Inspector", "检查器"), px + 2, ry + 10, CodexChromeRenderer.COL_TEXT);
+        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Inspector"), px + 2, ry + 10, CodexChromeRenderer.COL_TEXT);
         if (isOverlay) {
             int cx = rx + rw - 20, cy = ry + 6;
             if (inRect(mouseX, mouseY, cx, cy, 16, 16)) CodexChromeRenderer.drawHoverPill(ctx, cx, cy, 16, 16);
@@ -923,7 +923,7 @@ public final class HudFeedAndComposerRenderer {
         ctx.method_44379(rx + 1, viewTop, rx + rw, viewBot);
         int y = viewTop + 4 - scrollY;
 
-        // 1. 任务进度 (Point #3 of 3-Point Cohesive Motion!)
+        // 1. (Point #3 of 3-Point Cohesive Motion!)
         int progH = 26 + Math.max(1, steps.size()) * 16;
         CodexChromeRenderer.drawBorderedBox(ctx, px, y, pw, progH,
                 st.isBusy() ? CodexChromeRenderer.COL_THINK_BG : CodexChromeRenderer.COL_CARD,
@@ -932,11 +932,11 @@ public final class HudFeedAndComposerRenderer {
             CodexChromeRenderer.drawShimmerHairline(ctx, px + 1, y, pw - 2,
                     CodexChromeRenderer.COL_THINK_BORDER, CodexChromeRenderer.COL_HARNESS_ACCENT, now);
             CodexChromeRenderer.drawDotMatrixSpinner(ctx, px + 7, y + 6, CodexChromeRenderer.COL_HARNESS_ACCENT, now);
-            ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Progress", "任务进度"), px + 20, y + 7, CodexChromeRenderer.COL_TEXT);
+            ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Progress"), px + 20, y + 7, CodexChromeRenderer.COL_TEXT);
             String live = String.format(Locale.US, "%.1fs", st.getLiveElapsedMs(now) / 1000.0);
             ctx.method_25303(tr, live, px + pw - tr.method_1727(live) - 7, y + 7, CodexChromeRenderer.COL_HARNESS_ACCENT);
         } else {
-            ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Progress", "任务进度"), px + 8, y + 7, CodexChromeRenderer.COL_TEXT);
+            ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Progress"), px + 8, y + 7, CodexChromeRenderer.COL_TEXT);
             long lastMs = st.getLastCompletedElapsedMs();
             if (lastMs > 0L) {
                 String lt = String.format(Locale.US, "%.1fs", lastMs / 1000.0);
@@ -945,7 +945,7 @@ public final class HudFeedAndComposerRenderer {
         }
         int sy = y + 22;
         if (steps.isEmpty()) {
-            String emptyTxt = st.isBusy() ? (st.getStageText().isBlank() ? net.liuhui.ai.hud.HudI18n.t("Waiting for steps...", "等待步骤...") : st.getStageText()) : net.liuhui.ai.hud.HudI18n.t("Idle · Ready", "空闲 · 准备就绪");
+            String emptyTxt = st.isBusy() ? (st.getStageText().isBlank() ? net.liuhui.ai.hud.HudI18n.t("Waiting for steps...") : st.getStageText()) : net.liuhui.ai.hud.HudI18n.t("Idle · Ready");
             ctx.method_25303(tr, trim(tr, emptyTxt, pw - 14), px + 8, sy, CodexChromeRenderer.COL_DIM);
         } else {
             for (HarnessHudState.StageStepItem sp : steps) {
@@ -961,21 +961,21 @@ public final class HudFeedAndComposerRenderer {
         }
         y += progH + 8;
 
-        // 2. 子智能体 (Specialized Subagents)
+        // 2. (Specialized Subagents)
         int subH = 26 + Math.max(1, subagents.size()) * 19;
         CodexChromeRenderer.drawBorderedBox(ctx, px, y, pw, subH,
                 CodexChromeRenderer.COL_CARD, CodexChromeRenderer.COL_CARD_BORDER);
-        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Sub-Agent", "子智能体"), px + 8, y + 7, CodexChromeRenderer.COL_TEXT);
+        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Sub-Agent"), px + 8, y + 7, CodexChromeRenderer.COL_TEXT);
         int subY = y + 22;
         if (subagents.isEmpty()) {
-            ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Docs / Diagnostics / Catalog", "资料员 / 勘测员 / 物品专员"), px + 8, subY, CodexChromeRenderer.COL_DIM);
+            ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Docs / Diagnostics / Catalog"), px + 8, subY, CodexChromeRenderer.COL_DIM);
         } else {
             for (HarnessHudState.StageStepItem sp : subagents) {
                 String name = sp.subagentName().isEmpty() ? sp.label() : sp.subagentName();
                 int dc = sp.isDone() ? CodexChromeRenderer.COL_EMERALD
                         : (sp.isFailed() ? CodexChromeRenderer.COL_RED : CodexChromeRenderer.COL_HARNESS_ACCENT);
                 ctx.method_25294(px + 8, subY + 2, px + 13, subY + 7, dc);
-                String ms = sp.elapsedMs() > 0 ? (sp.elapsedMs() + "ms") : (sp.isRunning() ? net.liuhui.ai.hud.HudI18n.t("Running", "运行中") : "");
+                String ms = sp.elapsedMs() > 0 ? (sp.elapsedMs() + "ms") : (sp.isRunning() ? net.liuhui.ai.hud.HudI18n.t("Running") : "");
                 int mw = tr.method_1727(ms);
                 ctx.method_25303(tr, trim(tr, name, pw - mw - 26), px + 17, subY + 1, CodexChromeRenderer.COL_TEXT);
                 ctx.method_25303(tr, ms, px + pw - mw - 7, subY + 1, CodexChromeRenderer.COL_DIM);
@@ -984,18 +984,18 @@ public final class HudFeedAndComposerRenderer {
         }
         y += subH + 8;
 
-        // 3. 服务器概览
+        // 3.
         HarnessHudState.OverviewData ov = st.getOverview();
         CodexChromeRenderer.drawBorderedBox(ctx, px, y, pw, 86,
                 CodexChromeRenderer.COL_CARD, CodexChromeRenderer.COL_CARD_BORDER);
-        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Server Overview", "服务器概览"), px + 8, y + 7, CodexChromeRenderer.COL_TEXT);
-        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("World: ", "世界：") + trim(tr, ov.world().isBlank() ? net.liuhui.ai.hud.HudI18n.t("Spawn", "主城") : ov.world(), pw - 42),
+        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Server Overview"), px + 8, y + 7, CodexChromeRenderer.COL_TEXT);
+        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("World: ") + trim(tr, ov.world().isBlank() ? net.liuhui.ai.hud.HudI18n.t("Spawn") : ov.world(), pw - 42),
                 px + 8, y + 21, CodexChromeRenderer.COL_MUTED);
-        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Time: ", "时间：") + (ov.beijingTime().isBlank() ? "--:--" : ov.beijingTime()),
+        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Time: ") + (ov.beijingTime().isBlank() ? "--:--" : ov.beijingTime()),
                 px + 8, y + 33, CodexChromeRenderer.COL_MUTED);
-        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Online ", "在线 ") + ov.onlinePlayers() + net.liuhui.ai.hud.HudI18n.t(" · Trains ", " · 列车 ") + ov.activeTrains(),
+        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Online ") + ov.onlinePlayers() + net.liuhui.ai.hud.HudI18n.t(" · Trains ") + ov.activeTrains(),
                 px + 8, y + 45, CodexChromeRenderer.COL_MUTED);
-        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Context ", "上下文 ") + st.formatContextPercent(),
+        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Context ") + st.formatContextPercent(),
                 px + 8, y + 58, CodexChromeRenderer.COL_MUTED);
         int barX = px + 8, barW = pw - 16, barY = y + 71;
         ctx.method_25294(barX, barY, barX + barW, barY + 4, CodexChromeRenderer.COL_TRACK);
@@ -1141,8 +1141,8 @@ public final class HudFeedAndComposerRenderer {
                 // Collapsible real-step Thinking Chain summary above finalized reply!
                 if (!e.steps().isEmpty()) {
                     boolean exp = st.isStepsExpanded(e.id());
-                    String sTime = e.elapsedMs() > 0 ? String.format(Locale.US, net.liuhui.ai.hud.HudI18n.t(" · %.1fs", " · 耗时 %.1fs"), e.elapsedMs() / 1000.0) : "";
-                    String sumLbl = net.liuhui.ai.hud.HudI18n.t("Completed · ", "已完成 · 经历 ") + e.steps().size() + net.liuhui.ai.hud.HudI18n.t(" steps", " 个步骤") + sTime + (exp ? " ▾" : " ▸");
+                    String sTime = e.elapsedMs() > 0 ? String.format(Locale.US, net.liuhui.ai.hud.HudI18n.t(" · %.1fs"), e.elapsedMs() / 1000.0) : "";
+                    String sumLbl = net.liuhui.ai.hud.HudI18n.t("Completed · ") + e.steps().size() + net.liuhui.ai.hud.HudI18n.t(" steps") + sTime + (exp ? " ▾" : " ▸");
                     int sw = Math.min(contentW - 20, Math.round(tr.method_1727(sumLbl) * smFs) + 12);
                     int shRow = smallStep + 4;
                     boolean hov = inRect(mouseX, mouseY, contentX + 10, cy, sw, shRow) && mouseY >= feedTop && mouseY <= feedBottom;
@@ -1174,7 +1174,7 @@ public final class HudFeedAndComposerRenderer {
                 if (e.steps().isEmpty() && !e.traces().isEmpty()) {
                     int subCnt = HarnessHudState.countSubAgentTraces(e.traces());
                     String accLbl = (st.isTracesExpanded() ? "▼ " : "▶ ")
-                            + (subCnt > 0 ? (net.liuhui.ai.hud.HudI18n.t("Sub-Agents (", "子代理 (") + subCnt + ") · " + e.traces().size() + net.liuhui.ai.hud.HudI18n.t(" steps", " 步")) : (net.liuhui.ai.hud.HudI18n.t("Tool Calls (", "工具调用 (") + e.traces().size() + ")"));
+                            + (subCnt > 0 ? (net.liuhui.ai.hud.HudI18n.t("Sub-Agents (") + subCnt + ") · " + e.traces().size() + net.liuhui.ai.hud.HudI18n.t(" steps")) : (net.liuhui.ai.hud.HudI18n.t("Tool Calls (") + e.traces().size() + ")"));
                     int accW = Math.min(contentW - 20, Math.round(tr.method_1727(accLbl) * smFs) + 10);
                     int accH = smallStep + 4;
                     if (inRect(mouseX, mouseY, contentX + 10, cy, accW, accH) && mouseY >= feedTop && mouseY <= feedBottom) {
@@ -1243,7 +1243,7 @@ public final class HudFeedAndComposerRenderer {
                     }
                 }
                 if (!e.isError() && !e.fallbackFromModel().isBlank() && !e.actualModelId().isBlank()) {
-                    String lbl = net.liuhui.ai.hud.HudI18n.t("Fixed: ", "固定使用 ") + e.actualModelId();
+                    String lbl = net.liuhui.ai.hud.HudI18n.t("Fixed: ") + e.actualModelId();
                     int aw = Math.min(pillRowMaxW, Math.round(tr.method_1727(lbl) * chFs) + 12);
                     if (shouldWrapPill(anyPill, ax - pillStartX, aw, pillRowMaxW)) { ax = pillStartX; ay += chipH + 3; }
                     drawCardChip(ctx, tr, ax, ay, aw, chipH, chFs, lbl, CodexChromeRenderer.COL_BLUE_TEXT, mouseX, mouseY, feedTop, feedBottom);
@@ -1258,7 +1258,7 @@ public final class HudFeedAndComposerRenderer {
                 }
                 if (e.isError() && !e.suggestedModels().isEmpty()) {
                     for (HarnessHudState.SuggestedModelItem sm : e.suggestedModels()) {
-                        String lbl = net.liuhui.ai.hud.HudI18n.t("Switch to ", "切至 ") + sm.label() + (e.retryQuestion().isBlank() ? "" : net.liuhui.ai.hud.HudI18n.t(" & retry", " 并重发"));
+                        String lbl = net.liuhui.ai.hud.HudI18n.t("Switch to ") + sm.label() + (e.retryQuestion().isBlank() ? "" : net.liuhui.ai.hud.HudI18n.t(" & retry"));
                         int aw = Math.min(pillRowMaxW, Math.round(tr.method_1727(lbl) * chFs) + 12);
                         if (shouldWrapPill(anyPill, ax - pillStartX, aw, pillRowMaxW)) { ax = pillStartX; ay += chipH + 3; }
                         drawCardChip(ctx, tr, ax, ay, aw, chipH, chFs, lbl, CodexChromeRenderer.COL_AMBER, mouseX, mouseY, feedTop, feedBottom);
@@ -1313,8 +1313,8 @@ public final class HudFeedAndComposerRenderer {
         String headline = switch (mode) {
             case AGENT -> "✦ " + st.getAgentName();
             case CHAT -> st.isConnected() ? st.getActivePersonaNameOnly() : "Chat";
-            case HARNESS -> "⚡ LiuhuiAI Harness";
-            case EPHEMERAL -> net.liuhui.ai.hud.HudI18n.t("◇ Ephemeral Mode", "◇ 无痕会话");
+            case HARNESS -> net.liuhui.ai.hud.HudI18n.t("⚡ ChunkHelm Harness");
+            case EPHEMERAL -> net.liuhui.ai.hud.HudI18n.t("◇ Ephemeral Mode");
         };
         if (mode == HarnessHudState.UiMode.AGENT) {
             CodexChromeRenderer.drawBorderedBox(ctx, emptyX + (emptyW - 30) / 2, emptyY, 30, 30,
@@ -1328,10 +1328,10 @@ public final class HudFeedAndComposerRenderer {
         drawScaledText(ctx, tr, headline, emptyX + (emptyW - hw) / 2, emptyY + 38, hFs, CodexChromeRenderer.COL_TEXT);
 
         String sub = switch (mode) {
-            case AGENT -> net.liuhui.ai.hud.HudI18n.t("Zero-LLM reminders & updates — chat anytime", "零消耗定时提醒与驻守动态都在这里 · 随时直接对话");
-            case CHAT -> net.liuhui.ai.hud.HudI18n.t("Clean chat mode · zero tool popups", "纯粹轻聊 · 无工具弹窗干扰 · 右侧已收起");
-            case HARNESS -> net.liuhui.ai.hud.HudI18n.t("Full engineering workspace · tools, sub-agents & live steps", "全功能工程工作台 · 工具 / 子智能体 / 实时思考链");
-            case EPHEMERAL -> net.liuhui.ai.hud.HudI18n.t("Text-only Ephemeral mode · no export · auto-purge", "纯文本临时创意模式 · 禁止导出 · 自动定时清除");
+            case AGENT -> net.liuhui.ai.hud.HudI18n.t("Zero-LLM reminders & updates — chat anytime");
+            case CHAT -> net.liuhui.ai.hud.HudI18n.t("Clean chat mode · zero tool popups");
+            case HARNESS -> net.liuhui.ai.hud.HudI18n.t("Full engineering workspace · tools, sub-agents & live steps");
+            case EPHEMERAL -> net.liuhui.ai.hud.HudI18n.t("Text-only Ephemeral mode · no export · auto-purge");
         };
         int subWrapW = Math.max(60, (int) Math.floor((emptyW - 18) / fs));
         int sy = emptyY + 42 + Math.round(12 * hFs);
@@ -1369,9 +1369,9 @@ public final class HudFeedAndComposerRenderer {
         int ay = my + 3;
         List<HarnessHudState.AgentActionOption> opts = inb.actions().isEmpty()
                 ? List.of(
-                        new HarnessHudState.AgentActionOption("ACK", net.liuhui.ai.hud.HudI18n.t("Dismiss", "知道了")),
-                        new HarnessHudState.AgentActionOption("SNOOZE_10M", net.liuhui.ai.hud.HudI18n.t("Snooze 10m", "10分钟后再提醒")),
-                        new HarnessHudState.AgentActionOption("PAUSE_TASK", net.liuhui.ai.hud.HudI18n.t("Pause Task", "暂停该任务")))
+                        new HarnessHudState.AgentActionOption("ACK", net.liuhui.ai.hud.HudI18n.t("Dismiss")),
+                        new HarnessHudState.AgentActionOption("SNOOZE_10M", net.liuhui.ai.hud.HudI18n.t("Snooze 10m")),
+                        new HarnessHudState.AgentActionOption("PAUSE_TASK", net.liuhui.ai.hud.HudI18n.t("Pause Task")))
                 : inb.actions();
         for (HarnessHudState.AgentActionOption opt : opts) {
             int ow = Math.min(w - 20, tr.method_1727(opt.label()) + 12);
@@ -1402,7 +1402,7 @@ public final class HudFeedAndComposerRenderer {
 
         double liveSec = st.getLiveElapsedMs(now) / 1000.0;
         String liveStr = String.format(Locale.US, "%.1fs", liveSec);
-        String hdr = trim(tr, "✦ " + (st.getStageText().isBlank() ? net.liuhui.ai.hud.HudI18n.t("Thinking...", "正在思考...") : st.getStageText()), w - 60);
+        String hdr = trim(tr, "✦ " + (st.getStageText().isBlank() ? net.liuhui.ai.hud.HudI18n.t("Thinking...") : st.getStageText()), w - 60);
         drawShimmerText(ctx, tr, hdr, x + 8, y + 6, now);
         ctx.method_25303(tr, liveStr, x + w - tr.method_1727(liveStr) - 8, y + 6, CodexChromeRenderer.COL_HARNESS_ACCENT);
 
@@ -1445,7 +1445,7 @@ public final class HudFeedAndComposerRenderer {
                     0xFF282B36, CodexChromeRenderer.COL_HARNESS_ACCENT, now);
             String live = String.format(Locale.US, "✦ %.1fs · %s",
                     st.getLiveElapsedMs(now) / 1000.0,
-                    st.getStageText().isBlank() ? net.liuhui.ai.hud.HudI18n.t("Thinking...", "思考中...") : st.getStageText());
+                    st.getStageText().isBlank() ? net.liuhui.ai.hud.HudI18n.t("Thinking...") : st.getStageText());
             drawShimmerText(ctx, tr, trim(tr, live, contentW - 12), contentX + 6, barY + 1, now);
         }
 
@@ -1539,10 +1539,10 @@ public final class HudFeedAndComposerRenderer {
         if (draft.isEmpty()) {
             lastComposerVisibleLines = List.of(new WrappedLine(0, 0, ""));
             String placeholder = switch (mode) {
-                case AGENT -> net.liuhui.ai.hud.HudI18n.t("Message your Personal Agent...", "向驻守代理交代或聊天...");
-                case CHAT -> net.liuhui.ai.hud.HudI18n.t("With ", "和 ") + st.getActivePersonaNameOnly() + net.liuhui.ai.hud.HudI18n.t(" — say hi...", " 轻松聊两句...");
-                case HARNESS -> net.liuhui.ai.hud.HudI18n.t("Ask Ops Harness... (Shift+Enter newline)", "交给 Harness 执行或提问 (Shift+Enter 换行)");
-                case EPHEMERAL -> net.liuhui.ai.hud.HudI18n.t("Ephemeral prompt (text-only · no memory · no export)...", "输入临时创意构想（纯文本 · 不入记忆 · 禁止导出）...");
+                case AGENT -> net.liuhui.ai.hud.HudI18n.t("Message your Personal Agent...");
+                case CHAT -> net.liuhui.ai.hud.HudI18n.t("With ") + st.getActivePersonaNameOnly() + net.liuhui.ai.hud.HudI18n.t(" — say hi...");
+                case HARNESS -> net.liuhui.ai.hud.HudI18n.t("Ask Ops Harness... (Shift+Enter newline)");
+                case EPHEMERAL -> net.liuhui.ai.hud.HudI18n.t("Ephemeral prompt (text-only · no memory · no export)...");
             };
             drawScaledText(ctx, tr, trim(tr, placeholder, effectiveMaxWidth),
                     textX + (composerFocused ? 2 : 0), textY, compFs, CodexChromeRenderer.COL_DIM);
@@ -1623,7 +1623,7 @@ public final class HudFeedAndComposerRenderer {
 
         if (mode == HarnessHudState.UiMode.HARNESS) {
             // Antigravity telemetry + PRESERVED Codex Model & Thinking Triggers!
-            String ctxStr = net.liuhui.ai.hud.HudI18n.t("Context ", "上下文 ") + st.formatContextPercent();
+            String ctxStr = net.liuhui.ai.hud.HudI18n.t("Context ") + st.formatContextPercent();
             String tpsStr = st.getLastTokPerSec() > 0 ? HarnessHudState.formatCardSpeed(st.getLastTokPerSec()) : "";
             String teleStr = tpsStr.isEmpty() ? ctxStr : (ctxStr + " · " + tpsStr);
             int teleW = tr.method_1727(teleStr);
@@ -1631,7 +1631,7 @@ public final class HudFeedAndComposerRenderer {
             // Codex Model + Thinking Trigger (always clickable!)
             String modelLabel = st.getSelectedModelDisplayLabel();
             String thinkCn = st.isThinkingAdjustable()
-                    ? HarnessHudState.thinkingLabelCn(st.getSelectedThinking()) : net.liuhui.ai.hud.HudI18n.t("Fixed", "固定");
+                    ? HarnessHudState.thinkingLabelCn(st.getSelectedThinking()) : net.liuhui.ai.hud.HudI18n.t("Fixed");
             int maxTrigW = Math.max(48, rightLimitX - leftLimitX - (contentW >= 340 ? teleW + 12 : 4));
             String trigModel = trim(tr, modelLabel, Math.max(20, maxTrigW - tr.method_1727(thinkCn + " ▾") - 10));
             String trigFull = trigModel + " " + thinkCn + " ▾";
@@ -1658,11 +1658,11 @@ public final class HudFeedAndComposerRenderer {
             popoverAnchorX = trigX;
             popoverAnchorY = composerY - 6;
         } else if (mode == HarnessHudState.UiMode.CHAT) {
-            ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Chat Only", "只读轻聊"), leftLimitX + 4, row2Y + (btnH - 8) / 2, CodexChromeRenderer.COL_DIM);
+            ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Chat Only"), leftLimitX + 4, row2Y + (btnH - 8) / 2, CodexChromeRenderer.COL_DIM);
             popoverAnchorX = leftLimitX;
             popoverAnchorY = composerY - 6;
         } else {
-            ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Personal Agent · Zero-LLM", "驻守代理 · 零消耗定时"), leftLimitX + 4, row2Y + (btnH - 8) / 2, CodexChromeRenderer.COL_AGENT_ACCENT);
+            ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Personal Agent · Zero-LLM"), leftLimitX + 4, row2Y + (btnH - 8) / 2, CodexChromeRenderer.COL_AGENT_ACCENT);
             popoverAnchorX = leftLimitX;
             popoverAnchorY = composerY - 6;
         }
@@ -1782,7 +1782,7 @@ public final class HudFeedAndComposerRenderer {
         ctx.method_25294(x, y, x + 3, y + cardH, CodexChromeRenderer.COL_HARNESS_ACCENT);
 
         int py = y + 5;
-        drawScaledText(ctx, tr, net.liuhui.ai.hud.HudI18n.t("✦ Pending Plan", "✦ 待批准执行计划"), x + 8, py, smFs, CodexChromeRenderer.COL_HARNESS_ACCENT);
+        drawScaledText(ctx, tr, net.liuhui.ai.hud.HudI18n.t("✦ Pending Plan"), x + 8, py, smFs, CodexChromeRenderer.COL_HARNESS_ACCENT);
         py += smallStep + 3;
 
         int wrapW = Math.max(36, aiTextMaxW - 12);
@@ -1819,10 +1819,10 @@ public final class HudFeedAndComposerRenderer {
                                 || low.contains("give") || low.contains("kill") || low.contains("ban");
                     });
             boolean denyOneClick = truncated || restrictedViewer || spawnGuarded || highRiskClassicReadOnly;
-            String approveLbl = truncated ? net.liuhui.ai.hud.HudI18n.t("✕ Truncated (locked)", "✕ 步骤已截断禁批")
-                    : (restrictedViewer ? net.liuhui.ai.hud.HudI18n.t("⚠ Restricted preview only", "⚠ 受限身份仅可预览")
-                    : (highRiskClassicReadOnly ? net.liuhui.ai.hud.HudI18n.t("⚠ Confirm high-risk plans in ImGui", "⚠ 高危计划请在 ImGui 确认")
-                    : (spawnGuarded ? net.liuhui.ai.hud.HudI18n.t("⏳ Cooldown...", "⏳ 确认冷却中...") : net.liuhui.ai.hud.HudI18n.t("✓ Approve Plan", "✓ 批准执行计划"))));
+            String approveLbl = truncated ? net.liuhui.ai.hud.HudI18n.t("✕ Truncated (locked)")
+                    : (restrictedViewer ? net.liuhui.ai.hud.HudI18n.t("⚠ Restricted preview only")
+                    : (highRiskClassicReadOnly ? net.liuhui.ai.hud.HudI18n.t("⚠ Confirm high-risk plans in ImGui")
+                    : (spawnGuarded ? net.liuhui.ai.hud.HudI18n.t("⏳ Cooldown...") : net.liuhui.ai.hud.HudI18n.t("✓ Approve Plan"))));
             int appW = Math.min(w - 16, Math.round(tr.method_1727(approveLbl) * smFs) + 12);
             drawCardChip(ctx, tr, x + 8, py, appW, chipH, smFs, approveLbl,
                     denyOneClick ? CodexChromeRenderer.COL_RED : CodexChromeRenderer.COL_EMERALD,
@@ -1831,7 +1831,7 @@ public final class HudFeedAndComposerRenderer {
                 addClampedHitBox(hits, x + 8, py, appW, chipH, feedTop, feedBottom, () -> {
                     if (st.getPlanDecisionState(tId).isEmpty() && HarnessNetworking.sendApprovePlan(tId, pSid, gen, pHash)) {
                         st.markPlanDecisionSubmitted(tId, "APPROVED");
-                        st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Approve plan request sent", "已发送批准执行请求"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+                        st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Approve plan request sent"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
                         playClick.accept(1.25f);
                     } else {
                         playClick.accept(0.8f);
@@ -1839,7 +1839,7 @@ public final class HudFeedAndComposerRenderer {
                 });
             }
 
-            String cancelLbl = net.liuhui.ai.hud.HudI18n.t("✕ Cancel Plan", "✕ 取消计划");
+            String cancelLbl = net.liuhui.ai.hud.HudI18n.t("✕ Cancel Plan");
             int canW = Math.min(w - 22 - appW, Math.round(tr.method_1727(cancelLbl) * smFs) + 12);
             if (canW > 30) {
                 int cx = x + 12 + appW;
@@ -1848,7 +1848,7 @@ public final class HudFeedAndComposerRenderer {
                 addClampedHitBox(hits, cx, py, canW, chipH, feedTop, feedBottom, () -> {
                     if (st.getPlanDecisionState(tId).isEmpty() && HarnessNetworking.sendCancelPlan(tId, pSid, gen)) {
                         st.markPlanDecisionSubmitted(tId, "CANCELLED");
-                        st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Cancel plan request sent", "已发送取消计划请求"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+                        st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Cancel plan request sent"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
                         playClick.accept(0.9f);
                     } else {
                         playClick.accept(0.8f);
@@ -1857,7 +1857,7 @@ public final class HudFeedAndComposerRenderer {
             }
         } else {
             boolean approved = "APPROVED".equals(state);
-            drawScaledText(ctx, tr, approved ? net.liuhui.ai.hud.HudI18n.t("✓ Approval submitted", "✓ 已提交批准请求") : net.liuhui.ai.hud.HudI18n.t("✕ Cancellation submitted", "✕ 已提交取消请求"),
+            drawScaledText(ctx, tr, approved ? net.liuhui.ai.hud.HudI18n.t("✓ Approval submitted") : net.liuhui.ai.hud.HudI18n.t("✕ Cancellation submitted"),
                     x + 8, py + 3, smFs, approved ? CodexChromeRenderer.COL_EMERALD : CodexChromeRenderer.COL_DIM);
         }
         return y + cardH + 4;
@@ -1874,12 +1874,12 @@ public final class HudFeedAndComposerRenderer {
                 for (HarnessHudState.ActionItem a : e.actions()) labels.add("▶ " + a.label());
             }
             if (!e.fallbackFromModel().isBlank() && !e.actualModelId().isBlank()) {
-                labels.add(net.liuhui.ai.hud.HudI18n.t("Fixed: ", "固定使用 ") + e.actualModelId());
+                labels.add(net.liuhui.ai.hud.HudI18n.t("Fixed: ") + e.actualModelId());
             }
         } else if (e.isError()) {
-            String suffix = e.retryQuestion().isBlank() ? "" : net.liuhui.ai.hud.HudI18n.t(" & retry", " 并重发");
+            String suffix = e.retryQuestion().isBlank() ? "" : net.liuhui.ai.hud.HudI18n.t(" & retry");
             for (HarnessHudState.SuggestedModelItem sm : e.suggestedModels()) {
-                labels.add(net.liuhui.ai.hud.HudI18n.t("Switch to ", "切至 ") + sm.label() + suffix);
+                labels.add(net.liuhui.ai.hud.HudI18n.t("Switch to ") + sm.label() + suffix);
             }
         }
         if (labels.isEmpty()) return 0;
@@ -2000,7 +2000,7 @@ public final class HudFeedAndComposerRenderer {
         int sp = t.indexOf(' ');
         if (sp > 0 && sp <= 4 && sp + 1 < t.length()) {
             String prefix = t.substring(0, sp);
-            // HUD P2-25: Never strip ASCII words like "AI" from "AI 助手"!
+            // HUD P2-25: Never strip ASCII words like "AI" from "AI "!
             boolean hasLetterOrDigit = false;
             for (int i = 0; i < prefix.length(); i++) {
                 char c = prefix.charAt(i);

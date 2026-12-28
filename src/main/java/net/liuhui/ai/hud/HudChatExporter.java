@@ -31,10 +31,11 @@ import java.util.regex.Pattern;
 public final class HudChatExporter {
 
     public static final String EXPORT_DIR_NAME = "liuhui-ai-exports";
-    public static final String AI_DISCLAIMER_CN = "AI 生成内容，仅供参考";
+    public static final String AI_DISCLAIMER_CN = HudI18nBundles.compat("export.disclaimer_zh", "AI-generated content for reference only.");
     public static final String AI_DISCLAIMER_EN = "AI-generated content for reference only.";
     public static final String REDACTION_SCOPE_NOTE_CN =
-            "仅自动脱敏常见 Token/API Key 样式（Bearer/sk-/gsk_/AIza/cfat_/ghp_/xoxb- 等），不保证涵盖任意自由文本敏感词，分享前请自行复核。";
+            HudI18nBundles.compat("export.redaction_zh",
+                    "Automatically redacts common Token/API Key patterns (Bearer/sk-/gsk_/AIza/cfat_/ghp_/xoxb-). Review before sharing.");
     public static final String REDACTION_SCOPE_NOTE_EN =
             "Automatically redacts common Token/API Key patterns (Bearer/sk-/gsk_/AIza/cfat_/ghp_/xoxb-). Review before sharing.";
 
@@ -56,7 +57,7 @@ public final class HudChatExporter {
 
     public record ExportResult(boolean ok, Path file, String fileName, String message) {
         public static ExportResult fail(String message) {
-            return new ExportResult(false, null, "", message == null ? HudI18n.t("Export failed", "导出失败") : message);
+            return new ExportResult(false, null, "", message == null ? HudI18n.t("Export failed") : message);
         }
     }
 
@@ -111,14 +112,14 @@ public final class HudChatExporter {
 
     public static String formatMarkdown(String sessionTitle, List<HarnessHudState.FeedEntry> feed, long nowMs) {
         boolean zh = HudI18n.isZh();
-        String rawTitle = (sessionTitle == null || sessionTitle.isBlank()) ? (zh ? "AI 对话记录" : "ChunkHelm Chat Export") : sessionTitle.trim();
+        String rawTitle = (sessionTitle == null || sessionTitle.isBlank()) ? HudI18n.t("ChunkHelm Chat Export") : sessionTitle.trim();
         String title = redactExportText(HarnessHudState.stripVariationSelectors(rawTitle));
         String humanTs = HUMAN_TS_FMT.format(Instant.ofEpochMilli(nowMs));
         StringBuilder md = new StringBuilder(1024);
         md.append("# ").append(title).append("\n\n");
-        md.append(zh ? "- 导出时间：" : "- Exported at: ").append(humanTs).append("\n");
-        md.append(zh ? "- 声明：" : "- Disclaimer: ").append(zh ? AI_DISCLAIMER_CN : AI_DISCLAIMER_EN).append("\n");
-        md.append(zh ? "- 脱敏说明：" : "- Redaction: ").append(zh ? REDACTION_SCOPE_NOTE_CN : REDACTION_SCOPE_NOTE_EN).append("\n\n");
+        md.append(HudI18n.t("- Exported at: ")).append(humanTs).append("\n");
+        md.append(HudI18n.t("- Disclaimer: ")).append(zh ? AI_DISCLAIMER_CN : AI_DISCLAIMER_EN).append("\n");
+        md.append(HudI18n.t("- Redaction: ")).append(zh ? REDACTION_SCOPE_NOTE_CN : REDACTION_SCOPE_NOTE_EN).append("\n\n");
         md.append("---\n\n");
 
         int exported = 0;
@@ -128,10 +129,10 @@ public final class HudChatExporter {
                 String body = redactExportText(entry.text() == null ? "" : entry.text().trim());
                 if (body.isEmpty()) continue;
                 if (entry.isUser()) {
-                    md.append(zh ? "## 用户\n\n" : "## User\n\n").append(body).append("\n\n");
+                    md.append(HudI18n.t("## User")).append("\n\n").append(body).append("\n\n");
                 } else {
                     String rawBadge = (entry.personaBadge() == null || entry.personaBadge().isBlank())
-                            ? (zh ? "AI 助手" : "ChunkHelm") : entry.personaBadge().trim();
+                            ? HudI18n.t("ChunkHelm") : entry.personaBadge().trim();
                     String badge = redactExportText(HarnessHudState.stripVariationSelectors(HudI18n.localizePersonaBadge(rawBadge)));
                     md.append("## ").append(badge).append("\n\n").append(body).append("\n\n");
                 }
@@ -139,21 +140,21 @@ public final class HudChatExporter {
             }
         }
         if (exported == 0) {
-            md.append(zh ? "（当前会话暂无可导出的对话内容）\n" : "(No exportable messages in this session)\n");
+            md.append(HudI18n.t("(No exportable messages in this session)")).append("\n");
         }
         return md.toString();
     }
 
     public static String formatJson(String sessionTitle, List<HarnessHudState.FeedEntry> feed, long nowMs) {
         boolean zh = HudI18n.isZh();
-        String rawTitle = (sessionTitle == null || sessionTitle.isBlank()) ? (zh ? "AI 对话记录" : "ChunkHelm Chat Export") : sessionTitle.trim();
+        String rawTitle = (sessionTitle == null || sessionTitle.isBlank()) ? HudI18n.t("ChunkHelm Chat Export") : sessionTitle.trim();
         String title = redactExportText(HarnessHudState.stripVariationSelectors(rawTitle));
         StringBuilder sb = new StringBuilder(1024);
         sb.append("{\n");
         sb.append("  \"schema\": \"liuhuiai-hud-local-export-v1\",\n");
         sb.append("  \"title\": \"").append(escapeJson(title)).append("\",\n");
         sb.append("  \"exportedAt\": \"").append(HUMAN_TS_FMT.format(Instant.ofEpochMilli(nowMs))).append("\",\n");
-        sb.append("  \"disclaimer\": \"").append(zh ? AI_DISCLAIMER_CN : AI_DISCLAIMER_EN).append("\",\n");
+        sb.append("  \"disclaimer\": \"").append(escapeJson(zh ? AI_DISCLAIMER_CN : AI_DISCLAIMER_EN)).append("\",\n");
         sb.append("  \"redactionNote\": \"").append(escapeJson(zh ? REDACTION_SCOPE_NOTE_CN : REDACTION_SCOPE_NOTE_EN)).append("\",\n");
         sb.append("  \"turns\": [\n");
         boolean first = true;
@@ -166,7 +167,7 @@ public final class HudChatExporter {
                 String role = entry.isUser() ? "user" : "assistant";
                 String author = entry.isUser() ? "user" : redactExportText(HarnessHudState.stripVariationSelectors(
                         (entry.personaBadge() == null || entry.personaBadge().isBlank())
-                                ? (zh ? "AI 助手" : "ChunkHelm")
+                                ? HudI18n.t("ChunkHelm")
                                 : HudI18n.localizePersonaBadge(entry.personaBadge().trim())));
                 sb.append("    {\"role\": \"").append(role)
                         .append("\", \"author\": \"").append(escapeJson(author))
@@ -227,13 +228,13 @@ public final class HudChatExporter {
             boolean asJson
     ) {
         if (isEphemeral) {
-            return ExportResult.fail(HudI18n.t("Export is disabled in Ephemeral mode", "临时创意模式禁止导出对话"));
+            return ExportResult.fail(HudI18n.t("Export is disabled in Ephemeral mode"));
         }
         if (mcRunDir == null) {
-            return ExportResult.fail(HudI18n.t("Minecraft run directory unavailable", "未找到客户端运行目录，无法导出"));
+            return ExportResult.fail(HudI18n.t("Minecraft run directory unavailable"));
         }
         if (feed == null || feed.stream().noneMatch(e -> e != null && !e.isError() && e.text() != null && !e.text().isBlank())) {
-            return ExportResult.fail(HudI18n.t("No exportable messages in this session", "当前会话暂无可导出的对话内容"));
+            return ExportResult.fail(HudI18n.t("No exportable messages in this session"));
         }
         try {
             Path exportDir = mcRunDir.toAbsolutePath().normalize().resolve(EXPORT_DIR_NAME).normalize();
@@ -249,20 +250,19 @@ public final class HudChatExporter {
                 String fileName = "chat_" + stamp + "_" + randomHex4() + ext;
                 Path outFile = exportDir.resolve(fileName).normalize();
                 if (!outFile.startsWith(exportDir) || !outFile.getParent().equals(exportDir)) {
-                    return ExportResult.fail(HudI18n.t("Export path security check failed", "导出路径安全校验失败"));
+                    return ExportResult.fail(HudI18n.t("Export path security check failed"));
                 }
                 try {
                     Files.writeString(outFile, content, StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW);
                     return new ExportResult(true, outFile, fileName,
-                            HudI18n.t("✓ Exported chat to " + EXPORT_DIR_NAME + "/" + fileName,
-                                    "✓ 已导出对话至 " + EXPORT_DIR_NAME + "/" + fileName));
+                            HudI18n.tf("✓ Exported chat to %s/%s", EXPORT_DIR_NAME, fileName));
                 } catch (FileAlreadyExistsException ignored) {
                     // Retry with fresh 4-hex suffix
                 }
             }
-            return ExportResult.fail(HudI18n.t("Export failed: too many filename collisions", "导出失败：目标文件名冲突过多，请稍后重试"));
+            return ExportResult.fail(HudI18n.t("Export failed: too many filename collisions"));
         } catch (Exception e) {
-            return ExportResult.fail(HudI18n.t("Export failed: ", "导出失败：") + e.getMessage());
+            return ExportResult.fail(HudI18n.t("Export failed: ") + e.getMessage());
         }
     }
 }

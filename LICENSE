@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 Liuhui Studio / MrGratitudeMC
+Copyright (c) 2026 LiuhuiStudio / MrGratitudeMC
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -21,6 +21,5 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ---
-Third-Party Open-Source Notices (also bundled in src/main/resources/META-INF/licenses/):
-- Dear ImGui — MIT License, Copyright (c) 2014-2026 Omar Cornut
-- imgui-java — MIT License, Copyright (c) 2020-2026 SpaiR
+NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+Third-party bundled library notices (Dear ImGui, imgui-java) are located in META-INF/licenses/.

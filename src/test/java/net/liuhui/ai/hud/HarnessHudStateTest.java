@@ -943,7 +943,7 @@ public final class HarnessHudStateTest {
         assertEq(3, st.getServerProtocolMinor(), "v1.3 server reports protocolMinor=3");
         assertTrue(st.supportsV12() && st.supportsV13() && !st.supportsV14(), "supportsV12/13 true & supportsV14 false on v1.3 server");
 
-        assertEq("5.7.4", HarnessHudState.MOD_VERSION, "MOD_VERSION must match V5.7.4 (5.7.4)");
+        assertEq("5.7.5", HarnessHudState.MOD_VERSION, "MOD_VERSION must match V5.7.5 (5.7.5)");
     }
 
     private static void testHA_LazySessionPromotion() {
@@ -1032,7 +1032,7 @@ public final class HarnessHudStateTest {
     }
 
     private static void testHB_OrdinaryAskVsLockedRetry() {
-        HarnessHudState.AskRequest ordinary = HarnessHudState.buildOrdinaryAskRequest("@MascotBot 现在几点", false);
+        HarnessHudState.AskRequest ordinary = HarnessHudState.buildOrdinaryAskRequest("@奶龙 现在几点", false);
         assertEq("ASK", ordinary.op(), "H-B: ordinary op is ASK");
         assertEq("", ordinary.targetSessionId(), "H-B: ordinary ASK MUST send empty targetSessionId");
         assertEq("", ordinary.overrideModelId(), "H-B: ordinary ASK sends empty overrideModelId");
@@ -2369,7 +2369,7 @@ public final class HarnessHudStateTest {
         st.resetOnDisconnect();
 
         // 1. MOD_VERSION & Protocol v1.5 negotiation
-        assertEq("5.7.4", HarnessHudState.MOD_VERSION, "V5.7.4: MOD_VERSION=5.7.4");
+        assertEq("5.7.5", HarnessHudState.MOD_VERSION, "V5.7.5: MOD_VERSION=5.7.5");
         assertEq(5, HarnessHudState.PROTOCOL_MINOR, "V5.0: PROTOCOL_MINOR=5");
         assertEq("{\"op\":\"HELLO\",\"v\":1,\"protocolMinor\":5,\"modVersion\":\"5.4.4\",\"activeMode\":\"CHAT\"}",
                 HarnessHudState.buildHelloJson(5, "5.4.4", HarnessHudState.UiMode.CHAT),
@@ -2621,7 +2621,7 @@ public final class HarnessHudStateTest {
 
     private static void testV56_CustomAvatarSsrfPrivacyConfirmAndServerGating() throws Exception {
         // 1. Version alignment
-        assertEq("5.7.4", HarnessHudState.MOD_VERSION, "V5.7.4: MOD_VERSION bumped to 5.7.4");
+        assertEq("5.7.5", HarnessHudState.MOD_VERSION, "V5.7.5: MOD_VERSION bumped to 5.7.5");
 
         // 2. CustomAvatarLoader local file validation + square crop/scale + magic bytes + size/dim limits
         Path tmpDir = Files.createTempDirectory("liuhui_hud_v56_av_");
@@ -2756,7 +2756,7 @@ public final class HarnessHudStateTest {
     private static void testV57_LocalExportAndEphemeralCreativeIsolation() throws Exception {
         Path tmpDir = Files.createTempDirectory("liuhui_hud_v57_");
         try {
-            assertEq("5.7.4", HarnessHudState.MOD_VERSION, "V5.7.4: MOD_VERSION bumped to 5.7.4");
+            assertEq("5.7.5", HarnessHudState.MOD_VERSION, "V5.7.5: MOD_VERSION bumped to 5.7.5");
             String safeFn = HudChatExporter.sanitizeTitleForFilename("../../etc/passwd:bad*<>|?");
             assertTrue(!safeFn.contains("..") && !safeFn.contains("/") && !safeFn.contains("\\")
                     && !safeFn.contains(":") && !safeFn.contains("*"),
@@ -2768,13 +2768,13 @@ public final class HarnessHudStateTest {
                     new HarnessHudState.FeedEntry(1L, true, false, "default", "玩家",
                             "帮我写一份主城游览路线，勿泄露 sk-secret1234567890", "", List.of(), List.of(), 0L, -1.0),
                     new HarnessHudState.FeedEntry(2L, false, false, "default", "流徽助手 sk-BadgeSecret1234567890",
-                            "推荐先逛CityHall，再乘环线列车。", "", List.of(new HarnessHudState.TraceItem("kb_search", "RAW_TOOL_INTERNAL_DUMP", 12L, true)),
+                            "推荐先逛故宫，再乘环线列车。", "", List.of(new HarnessHudState.TraceItem("kb_search", "RAW_TOOL_INTERNAL_DUMP", 12L, true)),
                             List.of(), 420L, 65.0),
                     new HarnessHudState.FeedEntry(3L, false, true, "default", "流徽助手",
                             "ERROR_CARD_INTERNAL", "", List.of(), List.of(), 50L, -1.0)
             );
             long fixedTs = 1_800_000_000_000L;
-            String secretTitle = "../../CityHall:路线*? sk-TestKey12345678901234567890";
+            String secretTitle = "../../故宫:路线*? sk-TestKey12345678901234567890";
             var mdRes = HudChatExporter.exportSessionMarkdown(tmpDir, secretTitle, stdFeed, false, fixedTs);
             assertTrue(mdRes.ok() && mdRes.file() != null && Files.isRegularFile(mdRes.file()),
                     "V5.7 Track A: standard session exports .md cleanly");
@@ -2782,14 +2782,14 @@ public final class HarnessHudStateTest {
             assertTrue(mdRes.file().toAbsolutePath().normalize().startsWith(expectedDir),
                     "V5.7 Track A: exported file strictly confined under <mcRunDir>/liuhui-ai-exports/");
             assertTrue(mdRes.fileName().startsWith("chat_") && mdRes.fileName().endsWith(".md")
-                            && !mdRes.fileName().contains("CityHall") && !mdRes.fileName().contains("sk-TestKey"),
+                            && !mdRes.fileName().contains("故宫") && !mdRes.fileName().contains("sk-TestKey"),
                     "V5.7 AI-P1-07: neutral unique filename chat_<ts>_<4hex>.md contains NO session title or secrets: " + mdRes.fileName());
-            assertTrue(!mdRes.message().contains("sk-TestKey") && !mdRes.message().contains("CityHall"),
+            assertTrue(!mdRes.message().contains("sk-TestKey") && !mdRes.message().contains("故宫"),
                     "V5.7 AI-P1-07: export success toast contains NO raw session title");
             String mdBody = Files.readString(mdRes.file());
             assertTrue(mdBody.contains("Exported at") && mdBody.contains(HudChatExporter.AI_DISCLAIMER_EN) && mdBody.contains("Redaction"),
                     "V5.7 Track A + AI-P1-07: header includes export timestamp, AI disclaimer & honest redaction scope note");
-            assertTrue(mdBody.contains("帮我写一份主城游览路线") && mdBody.contains("推荐先逛CityHall"),
+            assertTrue(mdBody.contains("帮我写一份主城游览路线") && mdBody.contains("推荐先逛故宫"),
                     "V5.7 Track A: visible user + assistant turns exported");
             assertTrue(!mdBody.contains("sk-secret1234567890")
                             && !mdBody.contains("sk-TestKey12345678901234567890")
@@ -3050,7 +3050,7 @@ public final class HarnessHudStateTest {
 
                 // 5. Verify ZH_CN mode labels
                 HudI18n.setMode(HudI18n.LangMode.ZH_CN);
-                assertEq("ChunkHelm · 流徽助手", HudI18n.brandTitle(), "ZH brand title");
+                assertEq("ChunkHelm · 助手", HudI18n.brandTitle(), "ZH brand title");
                 assertEq("对话", HarnessHudState.UiMode.CHAT.label(), "ZH CHAT mode");
                 assertEq("私人代理", HarnessHudState.UiMode.AGENT.label(), "ZH AGENT mode");
                 assertEq("工程台", HarnessHudState.UiMode.HARNESS.label(), "ZH HARNESS mode");
@@ -3142,7 +3142,11 @@ public final class HarnessHudStateTest {
                 }
                 assertEq("✦ ChunkHelm", HudI18n.localizePersonaBadge(""), "V5.7.3 OBS-P3-01: blank badge localized EN");
                 assertEq("✦ ChunkHelm", HudI18n.localizePersonaBadge("✦ 流徽助手"), "V5.7.3 OBS-P3-01: legacy badge localized EN");
-                assertEq("5.7.4", HarnessHudState.MOD_VERSION, "V5.7.4: HarnessHudState.MOD_VERSION == 5.7.4");
+                assertEq("5.7.5", HarnessHudState.MOD_VERSION, "V5.7.5: HarnessHudState.MOD_VERSION == 5.7.5");
+                assertTrue(!cjk.matcher(HarnessHudState.OverviewData.EMPTY.world()).find(),
+                        "V5.7.5: OverviewData.EMPTY.world has 0 CJK: " + HarnessHudState.OverviewData.EMPTY.world());
+                assertTrue(!cjk.matcher(HarnessHudState.TelemetrySnapshot.EMPTY.plotOrRes()).find(),
+                        "V5.7.5: TelemetrySnapshot.EMPTY.plotOrRes has 0 CJK: " + HarnessHudState.TelemetrySnapshot.EMPTY.plotOrRes());
 
                 // =========================================================================
                 // V5.7.4 P1: Instant Optimistic Model/Thinking Switch, Stale HELLO_ACK Guard & Error Revert
@@ -3208,6 +3212,72 @@ public final class HarnessHudStateTest {
                 assertEq("glm-4.7-flash", optSt.getActiveModelId(), "V5.7.4: explicit MODEL_UNCONFIGURED reverts cleanly");
                 assertEq("high", optSt.getActiveThinkingEffort(), "V5.7.4: explicit MODEL_UNCONFIGURED restores thinking");
                 assertTrue(!optSt.isOptimisticModelPrefPending(), "V5.7.4: pending flag cleared on error revert");
+
+                // V5.7.5: Closed-HUD Ctrl+P rising-edge debounce + F1 hudHidden suppression
+                optSt.setDrawerOpen(false);
+                optSt.setPinnedMiniHud(false);
+                optSt.resetClosedHudCtrlPLatch();
+                assertTrue(optSt.handleClosedHudCtrlP(true, true), "V5.7.5: Ctrl+P rising edge toggles pin ON");
+                assertTrue(optSt.isPinnedMiniHud(), "V5.7.5: pinnedMiniHud is now true");
+                assertTrue(!optSt.handleClosedHudCtrlP(true, true), "V5.7.5: holding Ctrl+P does NOT flicker");
+                assertTrue(optSt.isPinnedMiniHud(), "V5.7.5: still pinned while held");
+                assertTrue(optSt.shouldRenderPinnedMiniHud(false), "V5.7.5: renders when F1 hudHidden=false & drawer closed");
+                assertTrue(!optSt.shouldRenderPinnedMiniHud(true), "V5.7.5: suppressed when F1 hudHidden=true");
+                optSt.handleClosedHudCtrlP(false, false); // release
+                assertTrue(optSt.handleClosedHudCtrlP(true, true), "V5.7.5: second Ctrl+P rising edge unpins");
+                assertTrue(!optSt.isPinnedMiniHud(), "V5.7.5: pinnedMiniHud is now false");
+
+                // V5.7.5 R3 Mod A (HELMA-R2-P1-01): Explicit manual mode > serverForcedLang > detectedClientLang (and serverForcedLang isolated from detectedClientLang)
+                HudI18n.resetForTest();
+                HudI18n.setDetectedClientLang("zh_cn");
+                HudI18n.setMode(HudI18n.LangMode.AUTO);
+                HudI18n.setServerForcedLang("en");
+                assertEq("en", HudI18n.effectiveBundleCode(), "V5.7.5 R3: AUTO + serverForcedLang=en keeps EN even on zh_cn client (0 EN-server leak)");
+                assertEq("zh_cn", HudI18n.getDetectedClientLang(), "V5.7.5 R3: detectedClientLang NEVER clobbered by serverForcedLang");
+                HudI18n.setMode(HudI18n.LangMode.JA);
+                assertEq("ja", HudI18n.effectiveBundleCode(), "V5.7.5 R3: explicit manual JA takes priority over serverForcedLang=en");
+                HudI18n.setMode(HudI18n.LangMode.AUTO);
+                assertEq("en", HudI18n.effectiveBundleCode(), "V5.7.5 R3: switching back to AUTO honors serverForcedLang=en while connected");
+                HudI18n.clearServerForcedLang();
+                assertEq("zh", HudI18n.effectiveBundleCode(), "V5.7.5 R3: clearing serverForcedLang restores intact detected zh_cn");
+                HudI18n.setDetectedClientLang("fr_fr");
+                HudI18n.setServerForcedLang("ko");
+                optSt.resetOnDisconnect();
+                assertEq("fr", HudI18n.effectiveBundleCode(), "V5.7.5 R3: resetOnDisconnect clears serverForcedLang back to detected fr_fr");
+
+                // V5.7.5 R2 Mod B: pinnedMiniHud persistence round-trip (Ctrl+P -> save -> reload -> true; toggle off -> save -> reload -> false)
+                Path pinPrefsFile = tmpDir.resolve("v575_r2_pin_prefs.properties");
+                optSt.setPinnedMiniHud(false);
+                optSt.resetClosedHudCtrlPLatch();
+                assertTrue(optSt.handleClosedHudCtrlP(true, true), "V5.7.5 R2: Ctrl+P pins mini-HUD");
+                assertTrue(HudPreferencesStore.save(pinPrefsFile, HudPreferencesStore.snapshotFrom(optSt)), "V5.7.5 R2: save pinnedMiniHud=true");
+                HarnessHudState reloadedPin = new HarnessHudState();
+                HudPreferencesStore.applyTo(HudPreferencesStore.load(pinPrefsFile), reloadedPin);
+                assertTrue(reloadedPin.isPinnedMiniHud(), "V5.7.5 R2: reloaded pinnedMiniHud == true");
+                reloadedPin.togglePinnedMiniHud();
+                assertTrue(HudPreferencesStore.save(pinPrefsFile, HudPreferencesStore.snapshotFrom(reloadedPin)), "V5.7.5 R2: save pinnedMiniHud=false");
+                HarnessHudState reloadedUnpin = new HarnessHudState();
+                HudPreferencesStore.applyTo(HudPreferencesStore.load(pinPrefsFile), reloadedUnpin);
+                assertTrue(!reloadedUnpin.isPinnedMiniHud(), "V5.7.5 R2: reloaded pinnedMiniHud == false");
+
+                // V5.7.5 R2 Mod B: HudChatExporter.formatJson escapes disclaimer cleanly & state preserves 15-arg AgentTaskItem / 9-arg AgentInboxItem / 23-arg FeedEntry
+                String jsonExp = HudChatExporter.formatJson("My Session", List.of(), System.currentTimeMillis());
+                assertTrue(jsonExp.contains("\"disclaimer\": \"") && jsonExp.contains("\"title\": \"My Session\""), "V5.7.5 R2: formatJson valid with escaped disclaimer");
+                HarnessHudState stPreserve = new HarnessHudState();
+                var origTask = new HarnessHudState.AgentTaskItem(
+                        "t1", "TPS Watch", "Alert", "TPS_WATCHDOG", "TPS<17.5", 0L, 60L, true, "TOAST", 2, 100L, "OK", 17.5, 20, 300);
+                var origInbox = new HarnessHudState.AgentInboxItem(
+                        "i1", "t1", "Alert", "Body", "UNREAD", 100L, List.of(), "parent_t0", "CHAT");
+                stPreserve.applyAgentSync("Agent", true, 1, List.of(origTask), List.of(origInbox));
+                stPreserve.applyLocalAgentTaskToggle("t1", false);
+                var toggledTask = stPreserve.getAgentTasks().get(0);
+                assertEq(17.5, toggledTask.threshold(), "V5.7.5 R2: applyLocalAgentTaskToggle preserves threshold");
+                assertEq(20, toggledTask.sustainSec(), "V5.7.5 R2: applyLocalAgentTaskToggle preserves sustainSec");
+                assertEq(300, toggledTask.intervalSec(), "V5.7.5 R2: applyLocalAgentTaskToggle preserves intervalSec");
+                stPreserve.markAgentReadLocally();
+                var readInbox = stPreserve.getAgentInbox().get(0);
+                assertEq("parent_t0", readInbox.parentTaskId(), "V5.7.5 R2: markAgentReadLocally preserves parentTaskId");
+                assertEq("CHAT", readInbox.notifyMode(), "V5.7.5 R2: markAgentReadLocally preserves notifyMode");
             } finally {
                 HudI18n.resetForTest();
             }

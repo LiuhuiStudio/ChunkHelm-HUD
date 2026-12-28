@@ -122,7 +122,7 @@ public final class AiImGuiRuntime {
     };
 
     private static final String EXTRA_UI_GLYPHS =
-            "·•–—…“”‘’、。，．！？：；（）【】《》「」『』～±×÷°%#$@&*+-=<>/\\|[]{}~`^_\"'"
+            "·•–—…“”‘’\u3001\u3002\uFF0C\uFF0E\uFF01\uFF1F\uFF1A\uFF1B\uFF08\uFF09\u3010\u3011\u300A\u300B\u300C\u300D\u300E\u300F\uFF5E±×÷°%#$@&*+-=<>/\\|[]{}~`^_\"'"
                     + "→←↑↓↔▸▾▴◂▶◀◆◇○●◎★☆✦✧✓✔✕✖✗⚡⚙≡■□▪▫ⓘ↻↺⊞⊟⇄";
     private static final String SYMBOL_MERGE_GLYPHS =
             "✦✧⚡⚙≡■□▪▫✓✔✕✖✗↻↺→←↑↓↔▸▾▴◂▶◀○●◎★☆ⓘ◆◇⊞⊟⇄";
@@ -297,7 +297,7 @@ public final class AiImGuiRuntime {
             customAgentAvatarTexId = 0;
         }
         if (norm.isEmpty() || res == null || !res.ok() || res.rgbaBytes().length == 0) {
-            lastCustomAvatarError = (res != null ? res.errorMessage() : "头像解码失败");
+            lastCustomAvatarError = (res != null ? res.errorMessage() : net.liuhui.ai.hud.HudI18n.t("Avatar decode failed"));
             return 0;
         }
         try {
@@ -317,7 +317,7 @@ public final class AiImGuiRuntime {
             customAgentAvatarTexId = texId;
             return texId;
         } catch (Throwable t) {
-            lastCustomAvatarError = "OpenGL 纹理上传失败：" + t.getMessage();
+            lastCustomAvatarError = net.liuhui.ai.hud.HudI18n.t("OpenGL texture upload failed: ") + t.getMessage();
             return 0;
         }
     }

@@ -25,7 +25,7 @@ import java.util.Map;
 public final class AiImGuiCards {
 
     private static final String[] PIPELINE_STAGES = {"PLAN", "OBSERVE", "DIFF", "GATE", "EXECUTE", "VERIFY", "AUDIT"};
-    private static final String[] PIPELINE_LABELS_ZH = {net.liuhui.ai.hud.HudI18n.t("Plan", "规划"), net.liuhui.ai.hud.HudI18n.t("Observe", "观测"), net.liuhui.ai.hud.HudI18n.t("Diff", "差异"), net.liuhui.ai.hud.HudI18n.t("Gate", "审批"), net.liuhui.ai.hud.HudI18n.t("Run", "执行"), net.liuhui.ai.hud.HudI18n.t("Verify", "核验"), net.liuhui.ai.hud.HudI18n.t("Audit", "审计")};
+    private static final String[] PIPELINE_LABELS_ZH = {net.liuhui.ai.hud.HudI18n.t("Plan"), net.liuhui.ai.hud.HudI18n.t("Observe"), net.liuhui.ai.hud.HudI18n.t("Diff"), net.liuhui.ai.hud.HudI18n.t("Gate"), net.liuhui.ai.hud.HudI18n.t("Run"), net.liuhui.ai.hud.HudI18n.t("Verify"), net.liuhui.ai.hud.HudI18n.t("Audit")};
     private static final String[] PIPELINE_LABELS_EN = {"Plan", "Observe", "Diff", "Gate", "Run", "Verify", "Audit"};
 
     private static String pipelineLabel(int i) {
@@ -91,12 +91,12 @@ public final class AiImGuiCards {
     }
 
     public static String categoryLabelCn(String category) {
-        if (category == null) return net.liuhui.ai.hud.HudI18n.t("Tool", "工具");
+        if (category == null) return net.liuhui.ai.hud.HudI18n.t("Tool");
         return switch (category.trim().toUpperCase(Locale.ROOT)) {
-            case "THINKING", "THINK", "REASON", "PLAN" -> net.liuhui.ai.hud.HudI18n.t("Thinking", "思考");
-            case "SEARCH", "READ", "OBSERVE", "LOOKUP" -> net.liuhui.ai.hud.HudI18n.t("Search", "检索");
-            case "SUBAGENT", "AGENT", "DELEGATE" -> net.liuhui.ai.hud.HudI18n.t("Sub-Agent", "子代理");
-            default -> net.liuhui.ai.hud.HudI18n.t("Tool", "工具");
+            case "THINKING", "THINK", "REASON", "PLAN" -> net.liuhui.ai.hud.HudI18n.t("Thinking");
+            case "SEARCH", "READ", "OBSERVE", "LOOKUP" -> net.liuhui.ai.hud.HudI18n.t("Search");
+            case "SUBAGENT", "AGENT", "DELEGATE" -> net.liuhui.ai.hud.HudI18n.t("Sub-Agent");
+            default -> net.liuhui.ai.hud.HudI18n.t("Tool");
         };
     }
 
@@ -197,7 +197,7 @@ public final class AiImGuiCards {
         float rightUsedW = 28.0f * s;
 
         if (isLive) {
-            String stepBadge = net.liuhui.ai.hud.HudI18n.t("Step ", "第 ") + displayStepNum + "/" + totalSteps + net.liuhui.ai.hud.HudI18n.t(" steps", " 步");
+            String stepBadge = net.liuhui.ai.hud.HudI18n.t("Step ") + displayStepNum + "/" + totalSteps + net.liuhui.ai.hud.HudI18n.t(" steps");
             ImVec2 bs = ImGui.calcTextSize(stepBadge);
             float bw = bs.x + 12.0f * s;
             float bh = Math.round(20.0f * s);
@@ -225,7 +225,7 @@ public final class AiImGuiCards {
         float clipRight = hp.x + cardW - rightUsedW;
         dl.pushClipRect(labelStartX, hp.y + 2.0f * s, Math.max(labelStartX + 10.0f, clipRight), hp.y + headerH - 2.0f * s, true);
         if (isLive) {
-            String activeLbl = AiImGuiStudio.displayText(activeStep.label().isEmpty() ? net.liuhui.ai.hud.HudI18n.t("Thinking...", "正在思考...") : activeStep.label());
+            String activeLbl = AiImGuiStudio.displayText(activeStep.label().isEmpty() ? net.liuhui.ai.hud.HudI18n.t("Thinking...") : activeStep.label());
             AiMotionEngine.StepTickerSample sample = AiMotionEngine.get().stepTicker(keyId, activeStep.stepId(), activeLbl, now);
             float eased = AiMotionEngine.easeOutCubic(sample.progress());
             float slideDist = 11.0f * s;
@@ -243,7 +243,7 @@ public final class AiImGuiCards {
             dl.addText(labelStartX, hp.y + (headerH - cs.y) * 0.5f + (1.0f - eased) * slideDist, curCol, curTxt);
         } else {
             double secs = Math.max(0.0, totalMs / 1000.0);
-            String hdrText = String.format(Locale.US, net.liuhui.ai.hud.HudI18n.t("Thought %.1fs · Completed in %d steps", "已思考 %.1fs · 完成 %d 个步骤"), secs, totalSteps);
+            String hdrText = String.format(Locale.US, net.liuhui.ai.hud.HudI18n.t("Thought %.1fs · Completed in %d steps"), secs, totalSteps);
             ImVec2 ts = ImGui.calcTextSize(hdrText);
             dl.addText(labelStartX, hp.y + (headerH - ts.y) * 0.5f,
                     anyFailed ? AiImGuiTheme.DIFF_DEL_TXT : AiImGuiTheme.TEXT_SECONDARY, hdrText);
@@ -328,7 +328,7 @@ public final class AiImGuiCards {
                     bdl.addCircleFilled(spineX, dotY, 2.0f * s, sCol, 10);
                 }
 
-                // Category pill (思考 / 检索 / 工具 / 子代理)
+                // Category pill ( / / / )
                 String catLbl = categoryLabelCn(sp.category());
                 int catCol = categoryAccentColor(sp.category());
                 ImVec2 catSz = ImGui.calcTextSize(catLbl);
@@ -423,7 +423,7 @@ public final class AiImGuiCards {
                 AiImGuiTheme.redF(AiImGuiTheme.ACCENT_HARNESS),
                 AiImGuiTheme.greenF(AiImGuiTheme.ACCENT_HARNESS),
                 AiImGuiTheme.blueF(AiImGuiTheme.ACCENT_HARNESS),
-                1.0f, art.title().isEmpty() ? net.liuhui.ai.hud.HudI18n.t("Server Health & Hotspots", "服务器健康与热点诊断") : AiImGuiStudio.displayText(art.title()));
+                1.0f, art.title().isEmpty() ? net.liuhui.ai.hud.HudI18n.t("Server Health & Hotspots") : AiImGuiStudio.displayText(art.title()));
         AiImGuiRuntime.get().popFontSafe();
 
         // Key metrics row
@@ -466,7 +466,7 @@ public final class AiImGuiCards {
         if (!art.hotspots().isEmpty()) {
             ImGui.dummy(0, 4.0f * s);
             AiImGuiRuntime.get().pushCaptionFont();
-            AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Top Hotspots", "Top 热点"));
+            AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Top Hotspots"));
             for (String h : art.hotspots()) {
                 AiImGuiStudio.textColoredSafe(
                         AiImGuiTheme.redF(AiImGuiTheme.TEXT_SECONDARY),
@@ -503,12 +503,12 @@ public final class AiImGuiCards {
                 AiImGuiTheme.redF(AiImGuiTheme.ACCENT_CHAT),
                 AiImGuiTheme.greenF(AiImGuiTheme.ACCENT_CHAT),
                 AiImGuiTheme.blueF(AiImGuiTheme.ACCENT_CHAT),
-                1.0f, art.title().isEmpty() ? net.liuhui.ai.hud.HudI18n.t("Selection Preflight Stats", "建筑选区预检统计") : AiImGuiStudio.displayText(art.title()));
+                1.0f, art.title().isEmpty() ? net.liuhui.ai.hud.HudI18n.t("Selection Preflight Stats") : AiImGuiStudio.displayText(art.title()));
         AiImGuiRuntime.get().popFontSafe();
 
         AiImGuiRuntime.get().pushCaptionFont();
         String meta = (art.selectionBounds().isEmpty() ? "" : art.selectionBounds() + "  ·  ")
-                + String.format(Locale.US, net.liuhui.ai.hud.HudI18n.t("%,d blocks", "%,d 方块"), art.selectionVolume());
+                + String.format(Locale.US, net.liuhui.ai.hud.HudI18n.t("%,d blocks"), art.selectionVolume());
         AiImGuiStudio.textDisabledSafe(AiImGuiStudio.displayText(meta));
         AiImGuiRuntime.get().popFontSafe();
 
@@ -582,8 +582,8 @@ public final class AiImGuiCards {
         // Risk header
         AiImGuiRuntime.get().pushBoldFont();
         AiImGuiStudio.textColoredSafe(AiImGuiTheme.redF(badgeCol), AiImGuiTheme.greenF(badgeCol), AiImGuiTheme.blueF(badgeCol), 1.0f,
-                (highRisk ? net.liuhui.ai.hud.HudI18n.t("High-Risk Proposal · ", "高风险变更提案 · ") : net.liuhui.ai.hud.HudI18n.t("Change Proposal · ", "变更审批提案 · "))
-                        + (art.title().isEmpty() ? net.liuhui.ai.hud.HudI18n.t("Pending Review", "待核准") : AiImGuiStudio.displayText(art.title())));
+                (highRisk ? net.liuhui.ai.hud.HudI18n.t("High-Risk Proposal · ") : net.liuhui.ai.hud.HudI18n.t("Change Proposal · "))
+                        + (art.title().isEmpty() ? net.liuhui.ai.hud.HudI18n.t("Pending Review") : AiImGuiStudio.displayText(art.title())));
         AiImGuiRuntime.get().popFontSafe();
 
         if (!art.summary().isEmpty()) {
@@ -596,7 +596,7 @@ public final class AiImGuiCards {
                     AiImGuiTheme.redF(AiImGuiTheme.STATE_ERR),
                     AiImGuiTheme.greenF(AiImGuiTheme.STATE_ERR),
                     AiImGuiTheme.blueF(AiImGuiTheme.STATE_ERR),
-                    1.0f, net.liuhui.ai.hud.HudI18n.t("Diff was truncated; approval locked for safety", "差异内容不完整（已截断），为防误操作已锁定批准按钮"));
+                    1.0f, net.liuhui.ai.hud.HudI18n.t("Diff was truncated; approval locked for safety"));
             AiImGuiRuntime.get().popFontSafe();
         }
 
@@ -645,7 +645,7 @@ public final class AiImGuiCards {
             AiImGuiRuntime.get().pushCaptionFont();
             int c = "APPROVED".equals(decision) ? AiImGuiTheme.STATE_OK : AiImGuiTheme.TEXT_MUTED;
             AiImGuiStudio.textColoredSafe(AiImGuiTheme.redF(c), AiImGuiTheme.greenF(c), AiImGuiTheme.blueF(c), 1.0f,
-                    "APPROVED".equals(decision) ? net.liuhui.ai.hud.HudI18n.t("Approved — waiting for server execution", "已提交批准，等待服务端执行与核验") : net.liuhui.ai.hud.HudI18n.t("Proposal discarded", "已放弃此提案"));
+                    "APPROVED".equals(decision) ? net.liuhui.ai.hud.HudI18n.t("Approved — waiting for server execution") : net.liuhui.ai.hud.HudI18n.t("Proposal discarded"));
             AiImGuiRuntime.get().popFontSafe();
         } else if (st.isHarnessRestricted()) {
             // BUILDER_SENIOR read-only preview + forward to online ADMIN
@@ -655,12 +655,12 @@ public final class AiImGuiCards {
                         AiImGuiTheme.redF(AiImGuiTheme.STATE_OK),
                         AiImGuiTheme.greenF(AiImGuiTheme.STATE_OK),
                         AiImGuiTheme.blueF(AiImGuiTheme.STATE_OK),
-                        1.0f, net.liuhui.ai.hud.HudI18n.t("Escalated to online admins", "已提交给在线管理员审批"));
+                        1.0f, net.liuhui.ai.hud.HudI18n.t("Escalated to online admins"));
                 AiImGuiRuntime.get().popFontSafe();
             } else {
                 ImGui.pushStyleColor(ImGuiCol.Button, AiImGuiTheme.withAlpha(AiImGuiTheme.ACCENT_GOLD_GATE, 56));
                 ImGui.pushStyleColor(ImGuiCol.ButtonHovered, AiImGuiTheme.withAlpha(AiImGuiTheme.ACCENT_GOLD_GATE, 96));
-                if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Escalate to Admin##esc_", "提交给在线管理员##esc_") + art.proposalId())) {
+                if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Escalate to Admin##esc_") + art.proposalId())) {
                     HarnessNetworking.sendEscalateProposal(art.proposalId(), turnId, art.sessionId(), art.generation());
                 }
                 ImGui.popStyleColor(2);
@@ -711,10 +711,10 @@ public final class AiImGuiCards {
                             AiImGuiTheme.ACCENT_GOLD_GATE, bh * 0.5f);
                 }
                 AiImGuiRuntime.get().pushCaptionFont();
-                String lbl = truncated ? net.liuhui.ai.hud.HudI18n.t("Truncated (Locked)", "差异不完整已锁定")
-                        : (!hasVisibleSteps ? net.liuhui.ai.hud.HudI18n.t("No Steps (Locked)", "缺少步骤明细禁批")
-                        : (spawnGuarded ? net.liuhui.ai.hud.HudI18n.t("Anti-misclick guard...", "防误触保护中...")
-                        : (progress > 0.02f ? net.liuhui.ai.hud.HudI18n.t("Keep holding to approve...", "继续按住以批准...") : net.liuhui.ai.hud.HudI18n.t("Hold 0.8s to Approve", "长按 0.8s 批准执行"))));
+                String lbl = truncated ? net.liuhui.ai.hud.HudI18n.t("Truncated (Locked)")
+                        : (!hasVisibleSteps ? net.liuhui.ai.hud.HudI18n.t("No Steps (Locked)")
+                        : (spawnGuarded ? net.liuhui.ai.hud.HudI18n.t("Anti-misclick guard...")
+                        : (progress > 0.02f ? net.liuhui.ai.hud.HudI18n.t("Keep holding to approve...") : net.liuhui.ai.hud.HudI18n.t("Hold 0.8s to Approve"))));
                 ImVec2 ls = ImGui.calcTextSize(lbl);
                 bdl.addText(bp.x + (bw - ls.x) * 0.5f, bp.y + (bh - ls.y) * 0.5f,
                         progress > 0.45f ? 0xFF0A0F18 : AiImGuiTheme.TEXT_PRIMARY, lbl);
@@ -723,7 +723,7 @@ public final class AiImGuiCards {
             } else {
                 ImGui.beginDisabled(!canApprove);
                 ImGui.pushStyleColor(ImGuiCol.Button, AiImGuiTheme.ACCENT_CODEX_BLUE);
-                if (ImGui.button(truncated ? net.liuhui.ai.hud.HudI18n.t("Diff Truncated", "差异不完整") : (!hasVisibleSteps ? net.liuhui.ai.hud.HudI18n.t("Missing Steps", "缺少步骤明细") : net.liuhui.ai.hud.HudI18n.t("Approve & Run", "批准并执行")))) {
+                if (ImGui.button(truncated ? net.liuhui.ai.hud.HudI18n.t("Diff Truncated") : (!hasVisibleSteps ? net.liuhui.ai.hud.HudI18n.t("Missing Steps") : net.liuhui.ai.hud.HudI18n.t("Approve & Run")))) {
                     if (st.markPlanDecisionSubmitted(turnId, "APPROVED")) {
                         HarnessNetworking.sendApprovePlan(turnId, art.sessionId(), art.generation(), art.proposalHash());
                     }
@@ -732,7 +732,7 @@ public final class AiImGuiCards {
                 ImGui.endDisabled();
             }
             ImGui.sameLine(0, 10.0f * s);
-            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Discard", "放弃提案")) && turnId > 0L) {
+            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Discard")) && turnId > 0L) {
                 if (st.markPlanDecisionSubmitted(turnId, "CANCELLED")) {
                     HarnessNetworking.sendCancelPlan(turnId, art.sessionId(), art.generation());
                 }
@@ -767,7 +767,7 @@ public final class AiImGuiCards {
 
         AiImGuiRuntime.get().pushBoldFont();
         AiImGuiStudio.textColoredSafe(AiImGuiTheme.redF(accent), AiImGuiTheme.greenF(accent), AiImGuiTheme.blueF(accent), 1.0f,
-                (art.title().isEmpty() ? net.liuhui.ai.hud.HudI18n.t("Execution Audit", "执行核验审计") : AiImGuiStudio.displayText(art.title()))
+                (art.title().isEmpty() ? net.liuhui.ai.hud.HudI18n.t("Execution Audit") : AiImGuiStudio.displayText(art.title()))
                         + (art.auditId().isEmpty() ? "" : "  #" + art.auditId()));
         AiImGuiRuntime.get().popFontSafe();
 
@@ -782,9 +782,9 @@ public final class AiImGuiCards {
             boolean reverted = st.isUndoTokenReverted(art.undoToken());
             if (reverted) {
                 AiImGuiRuntime.get().pushCaptionFont();
-                AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Rollback requested", "已发起回滚请求"));
+                AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Rollback requested"));
                 AiImGuiRuntime.get().popFontSafe();
-            } else if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Rollback##undo_", "一键回滚##undo_") + art.undoToken())) {
+            } else if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Rollback##undo_") + art.undoToken())) {
                 HarnessNetworking.sendUndoAudit(art.undoToken());
             }
         }
@@ -845,7 +845,7 @@ public final class AiImGuiCards {
                 AiImGuiTheme.redF(AiImGuiTheme.ACCENT_GOLD_GATE),
                 AiImGuiTheme.greenF(AiImGuiTheme.ACCENT_GOLD_GATE),
                 AiImGuiTheme.blueF(AiImGuiTheme.ACCENT_GOLD_GATE),
-                1.0f, net.liuhui.ai.hud.HudI18n.t("Pending Execution Plan", "待批准执行计划"));
+                1.0f, net.liuhui.ai.hud.HudI18n.t("Pending Execution Plan"));
         AiImGuiRuntime.get().popFontSafe();
         AiImGuiStudio.textWrappedSafe(AiImGuiStudio.displayText(plan.summary()));
         AiImGuiRuntime.get().pushCaptionFont();
@@ -859,18 +859,18 @@ public final class AiImGuiCards {
                     AiImGuiTheme.redF(AiImGuiTheme.STATE_ERR),
                     AiImGuiTheme.greenF(AiImGuiTheme.STATE_ERR),
                     AiImGuiTheme.blueF(AiImGuiTheme.STATE_ERR),
-                    1.0f, net.liuhui.ai.hud.HudI18n.t("Plan steps were truncated; approval locked", "计划步骤不完整（已截断），禁止批准"));
+                    1.0f, net.liuhui.ai.hud.HudI18n.t("Plan steps were truncated; approval locked"));
         }
         String decision = st.getPlanDecisionState(turnId);
         if (!decision.isEmpty()) {
             int c = "APPROVED".equals(decision) ? AiImGuiTheme.STATE_OK : AiImGuiTheme.TEXT_MUTED;
             AiImGuiStudio.textColoredSafe(AiImGuiTheme.redF(c), AiImGuiTheme.greenF(c), AiImGuiTheme.blueF(c), 1.0f,
-                    "APPROVED".equals(decision) ? net.liuhui.ai.hud.HudI18n.t("Approved — awaiting confirmation", "已提交批准，等待服务端确认") : net.liuhui.ai.hud.HudI18n.t("Cancellation submitted", "已提交取消"));
+                    "APPROVED".equals(decision) ? net.liuhui.ai.hud.HudI18n.t("Approved — awaiting confirmation") : net.liuhui.ai.hud.HudI18n.t("Cancellation submitted"));
         } else {
             boolean canApprove = !plan.truncated() && !spawnGuarded;
             ImGui.beginDisabled(!canApprove);
             ImGui.pushStyleColor(ImGuiCol.Button, AiImGuiTheme.ACCENT_CODEX_BLUE);
-            if (ImGui.button(plan.truncated() ? net.liuhui.ai.hud.HudI18n.t("Steps Truncated", "步骤不完整") : (spawnGuarded ? net.liuhui.ai.hud.HudI18n.t("Guarded...", "保护中...") : net.liuhui.ai.hud.HudI18n.t("Approve Plan", "批准执行计划")))) {
+            if (ImGui.button(plan.truncated() ? net.liuhui.ai.hud.HudI18n.t("Steps Truncated") : (spawnGuarded ? net.liuhui.ai.hud.HudI18n.t("Guarded...") : net.liuhui.ai.hud.HudI18n.t("Approve Plan")))) {
                 if (st.markPlanDecisionSubmitted(turnId, "APPROVED")) {
                     HarnessNetworking.sendApprovePlan(turnId, plan.sessionId(), plan.generation(), plan.proposalHash());
                 }
@@ -878,7 +878,7 @@ public final class AiImGuiCards {
             ImGui.popStyleColor(1);
             ImGui.endDisabled();
             ImGui.sameLine(0, 10.0f * s);
-            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Cancel Plan", "取消计划"))) {
+            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Cancel Plan"))) {
                 if (st.markPlanDecisionSubmitted(turnId, "CANCELLED")) {
                     HarnessNetworking.sendCancelPlan(turnId, plan.sessionId(), plan.generation());
                 }
@@ -918,7 +918,7 @@ public final class AiImGuiCards {
                 AiImGuiTheme.redF(AiImGuiTheme.ACCENT_AGENT),
                 AiImGuiTheme.greenF(AiImGuiTheme.ACCENT_AGENT),
                 AiImGuiTheme.blueF(AiImGuiTheme.ACCENT_AGENT),
-                1.0f, net.liuhui.ai.hud.HudI18n.t("Handoff  ", "跨系统转交  ") + offer.sourceMode() + " → " + offer.targetMode());
+                1.0f, net.liuhui.ai.hud.HudI18n.t("Handoff  ") + offer.sourceMode() + " → " + offer.targetMode());
         AiImGuiRuntime.get().popFontSafe();
 
         AiImGuiRuntime.get().pushBoldFont();
@@ -936,7 +936,7 @@ public final class AiImGuiCards {
             AiImGuiRuntime.get().popFontSafe();
         }
 
-        // Honest receipt: NEVER say "已生效" until HANDOFF_RESULT confirms!
+        // Honest receipt: NEVER say "" until HANDOFF_RESULT confirms!
         HarnessHudState.HandoffResultItem receipt = st.getHandoffResult(offer.id());
         String dec = st.getHandoffDecisionState(offer.id());
         if (receipt != null) {
@@ -948,7 +948,7 @@ public final class AiImGuiCards {
         } else if (!dec.isEmpty()) {
             int col = "APPROVED".equals(dec) ? AiImGuiTheme.ACCENT_HARNESS : AiImGuiTheme.TEXT_MUTED;
             AiImGuiStudio.textColoredSafe(AiImGuiTheme.redF(col), AiImGuiTheme.greenF(col), AiImGuiTheme.blueF(col), 1.0f,
-                    "APPROVED".equals(dec) ? net.liuhui.ai.hud.HudI18n.t("Awaiting server...", "待服务端确认...") : net.liuhui.ai.hud.HudI18n.t("Handoff declined", "已拒绝转交"));
+                    "APPROVED".equals(dec) ? net.liuhui.ai.hud.HudI18n.t("Awaiting server...") : net.liuhui.ai.hud.HudI18n.t("Handoff declined"));
         } else {
             ImGui.pushStyleColor(ImGuiCol.Button, AiImGuiTheme.ACCENT_AGENT);
             if (ImGui.button(AiImGuiStudio.safeImGuiLabel(offer.actionLabel()) + "##ho_ok_" + offer.id())) {
@@ -958,7 +958,7 @@ public final class AiImGuiCards {
             }
             ImGui.popStyleColor(1);
             ImGui.sameLine(0, 10.0f * s);
-            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Decline##ho_no_", "拒绝##ho_no_") + offer.id())) {
+            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Decline##ho_no_") + offer.id())) {
                 if (st.markHandoffDecisionSubmitted(offer.id(), "CANCELLED")) {
                     HarnessNetworking.sendCancelHandoff(offer.id());
                 }
@@ -1004,7 +1004,7 @@ public final class AiImGuiCards {
         AiImGuiRuntime.get().popFontSafe();
         ImGui.sameLine(0, 8.0f * s);
         AiImGuiRuntime.get().pushCaptionFont();
-        AiImGuiStudio.textDisabledSafe(item.isUnread() ? net.liuhui.ai.hud.HudI18n.t("Unread", "未读") : (item.isSnoozed() ? net.liuhui.ai.hud.HudI18n.t("Snoozed", "已延后") : net.liuhui.ai.hud.HudI18n.t("Handled", "已处理")));
+        AiImGuiStudio.textDisabledSafe(item.isUnread() ? net.liuhui.ai.hud.HudI18n.t("Unread") : (item.isSnoozed() ? net.liuhui.ai.hud.HudI18n.t("Snoozed") : net.liuhui.ai.hud.HudI18n.t("Handled")));
         AiImGuiRuntime.get().popFontSafe();
 
         AiImGuiStudio.textWrappedSafe(AiImGuiStudio.displayText(item.message()));
@@ -1013,11 +1013,11 @@ public final class AiImGuiCards {
             ImGui.dummy(0, 4.0f * s);
             List<HarnessHudState.AgentActionOption> opts = item.actions();
             if (opts.isEmpty()) {
-                if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Dismiss", "知道了"))) HarnessNetworking.sendAgentDecision(item.id(), "ACK");
+                if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Dismiss"))) HarnessNetworking.sendAgentDecision(item.id(), "ACK");
                 ImGui.sameLine(0, 8.0f * s);
-                if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Snooze 10m", "10分钟后"))) HarnessNetworking.sendAgentDecision(item.id(), "SNOOZE_10M");
+                if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Snooze 10m"))) HarnessNetworking.sendAgentDecision(item.id(), "SNOOZE_10M");
                 ImGui.sameLine(0, 8.0f * s);
-                if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Pause Task", "暂停任务"))) HarnessNetworking.sendAgentDecision(item.id(), "PAUSE_TASK");
+                if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Pause Task"))) HarnessNetworking.sendAgentDecision(item.id(), "PAUSE_TASK");
             } else {
                 for (int i = 0; i < opts.size(); i++) {
                     HarnessHudState.AgentActionOption opt = opts.get(i);
@@ -1074,8 +1074,8 @@ public final class AiImGuiCards {
         AiImGuiRuntime.get().popFontSafe();
         ImGui.setCursorPosX(ImGui.getCursorPosX() + avSz + 12.0f * s);
         AiImGuiRuntime.get().pushCaptionFont();
-        AiImGuiStudio.textDisabledSafe((st.isAgentConnected() ? net.liuhui.ai.hud.HudI18n.t("Online", "在线") : net.liuhui.ai.hud.HudI18n.t("Disconnected", "未连接"))
-                + "  ·  " + st.getAgentTasks().size() + "/" + st.getMaxUserTasks() + net.liuhui.ai.hud.HudI18n.t(" tasks", " 任务"));
+        AiImGuiStudio.textDisabledSafe((st.isAgentConnected() ? net.liuhui.ai.hud.HudI18n.t("Online") : net.liuhui.ai.hud.HudI18n.t("Disconnected"))
+                + "  ·  " + st.getAgentTasks().size() + "/" + st.getMaxUserTasks() + net.liuhui.ai.hud.HudI18n.t(" tasks"));
         AiImGuiRuntime.get().popFontSafe();
         ImGui.setCursorPosY(Math.max(ImGui.getCursorPosY(), (hp.y - ImGui.getWindowPosY()) + avSz + 10.0f * s));
 
@@ -1089,14 +1089,14 @@ public final class AiImGuiCards {
 
         // Sleek capsule tab switcher
         HarnessHudState.AgentDrawerTab curTab = st.getAgentDrawerTab();
-        String createLabel = st.isEditingAgentTask() ? net.liuhui.ai.hud.HudI18n.t("Edit", "编辑") : net.liuhui.ai.hud.HudI18n.t("New", "新建");
+        String createLabel = st.isEditingAgentTask() ? net.liuhui.ai.hud.HudI18n.t("Edit") : net.liuhui.ai.hud.HudI18n.t("New");
         ImGui.pushStyleVar(ImGuiStyleVar.FrameRounding, 12.0f * s);
-        renderTabPill(net.liuhui.ai.hud.HudI18n.t("Overview", "概览"), curTab == HarnessHudState.AgentDrawerTab.OVERVIEW, AiImGuiTheme.ACCENT_AGENT, () -> {
+        renderTabPill(net.liuhui.ai.hud.HudI18n.t("Overview"), curTab == HarnessHudState.AgentDrawerTab.OVERVIEW, AiImGuiTheme.ACCENT_AGENT, () -> {
             st.cancelEditAgentTask();
             st.setAgentDrawerTab(HarnessHudState.AgentDrawerTab.OVERVIEW);
         });
         ImGui.sameLine(0, 6.0f * s);
-        renderTabPill(net.liuhui.ai.hud.HudI18n.t("Tasks ", "任务 ") + st.getAgentTasks().size(), curTab == HarnessHudState.AgentDrawerTab.TASKS, AiImGuiTheme.ACCENT_AGENT, () -> {
+        renderTabPill(net.liuhui.ai.hud.HudI18n.t("Tasks ") + st.getAgentTasks().size(), curTab == HarnessHudState.AgentDrawerTab.TASKS, AiImGuiTheme.ACCENT_AGENT, () -> {
             st.cancelEditAgentTask();
             st.setAgentDrawerTab(HarnessHudState.AgentDrawerTab.TASKS);
         });
@@ -1130,17 +1130,17 @@ public final class AiImGuiCards {
                 AiImGuiTheme.redF(AiImGuiTheme.ACCENT_AGENT),
                 AiImGuiTheme.greenF(AiImGuiTheme.ACCENT_AGENT),
                 AiImGuiTheme.blueF(AiImGuiTheme.ACCENT_AGENT),
-                1.0f, st.getAgentUnreadCount() + net.liuhui.ai.hud.HudI18n.t(" pending", " 条待处理"));
+                1.0f, st.getAgentUnreadCount() + net.liuhui.ai.hud.HudI18n.t(" pending"));
         AiImGuiRuntime.get().popFontSafe();
         AiImGuiRuntime.get().pushCaptionFont();
-        AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Private to you · deterministic zero-LLM scheduler", "仅你本人可见 · 确定性调度零模型耗费"));
+        AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Private to you · deterministic zero-LLM scheduler"));
         AiImGuiRuntime.get().popFontSafe();
         ImGui.dummy(0, 6.0f * s);
-        if (st.getAgentUnreadCount() > 0 && ImGui.button(net.liuhui.ai.hud.HudI18n.t("Mark All Read", "全部标记已读"))) {
+        if (st.getAgentUnreadCount() > 0 && ImGui.button(net.liuhui.ai.hud.HudI18n.t("Mark All Read"))) {
             HarnessNetworking.sendAgentMarkRead();
         }
         if (st.getAgentUnreadCount() > 0) ImGui.sameLine(0, 8.0f * s);
-        if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Refresh", "刷新同步"))) {
+        if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Refresh"))) {
             HarnessNetworking.sendAgentList();
         }
         ImGui.endChild();
@@ -1154,10 +1154,10 @@ public final class AiImGuiCards {
         // Today's timeline preview from inbox
         ImGui.dummy(0, 10.0f * s);
         AiImGuiRuntime.get().pushCaptionFont();
-        AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Today's Feed", "今日动态时间线"));
+        AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Today's Feed"));
         List<HarnessHudState.AgentInboxItem> inbox = st.getAgentInbox();
         if (inbox.isEmpty()) {
-            AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("No alerts yet", "暂无触发记录"));
+            AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("No alerts yet"));
         } else {
             int max = Math.min(6, inbox.size());
             for (int i = 0; i < max; i++) {
@@ -1179,7 +1179,7 @@ public final class AiImGuiCards {
         List<HarnessHudState.AgentTaskItem> tasks = st.getAgentTasks();
         if (tasks.isEmpty()) {
             AiImGuiRuntime.get().pushCaptionFont();
-            AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("No scheduled tasks yet. Click New to add one.", "暂无预定任务或哨兵，点击「新建」添加。"));
+            AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("No scheduled tasks yet. Click New to add one."));
             AiImGuiRuntime.get().popFontSafe();
             return;
         }
@@ -1245,14 +1245,14 @@ public final class AiImGuiCards {
             }
             ImGui.dummy(0, 2.0f * s);
             AiImGuiRuntime.get().pushCaptionFont();
-            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Edit##ed_", "编辑##ed_") + t.id())) {
+            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Edit##ed_") + t.id())) {
                 st.startEditAgentTask(t);
                 lastSyncedTaskFormKey = "";
             }
             ImGui.sameLine(0, 6.0f * s);
             boolean armed = st.isPendingDeleteSession("task:" + t.id(), now);
             if (armed) ImGui.pushStyleColor(ImGuiCol.Button, AiImGuiTheme.withAlpha(AiImGuiTheme.STATE_ERR, 160));
-            if (ImGui.button(armed ? net.liuhui.ai.hud.HudI18n.t("Confirm?", "确认删?") : net.liuhui.ai.hud.HudI18n.t("Delete", "删除"))) {
+            if (ImGui.button(armed ? net.liuhui.ai.hud.HudI18n.t("Confirm?") : net.liuhui.ai.hud.HudI18n.t("Delete"))) {
                 if (st.requestDeleteSessionConfirm("task:" + t.id(), now)) {
                     HarnessNetworking.sendAgentDeleteTask(t.id());
                 }
@@ -1285,18 +1285,18 @@ public final class AiImGuiCards {
         }
 
         AiImGuiRuntime.get().pushBoldFont();
-        ImGui.textUnformatted(st.isEditingAgentTask() ? net.liuhui.ai.hud.HudI18n.t("Edit Task / Watchdog", "编辑驻守任务 / 哨兵") : net.liuhui.ai.hud.HudI18n.t("New Task / Watchdog", "新建驻守任务 / 哨兵"));
+        ImGui.textUnformatted(st.isEditingAgentTask() ? net.liuhui.ai.hud.HudI18n.t("Edit Task / Watchdog") : net.liuhui.ai.hud.HudI18n.t("New Task / Watchdog"));
         AiImGuiRuntime.get().popFontSafe();
         AiImGuiRuntime.get().pushCaptionFont();
-        AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Title (<=32 chars)", "标题 (<=32字)"));
+        AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Title (<=32 chars)"));
         ImGui.setNextItemWidth(-1.0f);
         if (ImGui.inputText("##t_title", taskTitleBuf)) st.setTaskTitleDirect(taskTitleBuf.get());
 
-        AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Message (<=200 chars)", "提醒内容 (<=200字)"));
+        AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Message (<=200 chars)"));
         ImGui.inputTextMultiline("##t_msg", taskMsgBuf, -1.0f, 58.0f * s);
         st.setTaskMessageDirect(taskMsgBuf.get());
 
-        AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Trigger", "触发方式"));
+        AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Trigger"));
         boolean allowWatchdog = st.canUseHarness();
         if (!allowWatchdog && "WATCHDOG_TPS_LT".equals(st.getTaskTriggerType())) {
             st.setTaskTriggerType("INTERVAL");
@@ -1305,8 +1305,8 @@ public final class AiImGuiCards {
                 ? new String[]{"INTERVAL", "ONCE_DELAY", "DAILY_TIME", "ON_LOGIN", "WATCHDOG_TPS_LT"}
                 : new String[]{"INTERVAL", "ONCE_DELAY", "DAILY_TIME", "ON_LOGIN"};
         String[] trigLabels = allowWatchdog
-                ? new String[]{net.liuhui.ai.hud.HudI18n.t("Interval", "周期"), net.liuhui.ai.hud.HudI18n.t("Once", "单次"), net.liuhui.ai.hud.HudI18n.t("Daily", "每日"), net.liuhui.ai.hud.HudI18n.t("On Login", "上线"), net.liuhui.ai.hud.HudI18n.t("TPS Watchdog", "TPS哨兵")}
-                : new String[]{net.liuhui.ai.hud.HudI18n.t("Interval", "周期"), net.liuhui.ai.hud.HudI18n.t("Once", "单次"), net.liuhui.ai.hud.HudI18n.t("Daily", "每日"), net.liuhui.ai.hud.HudI18n.t("On Login", "上线")};
+                ? new String[]{net.liuhui.ai.hud.HudI18n.t("Interval"), net.liuhui.ai.hud.HudI18n.t("Once"), net.liuhui.ai.hud.HudI18n.t("Daily"), net.liuhui.ai.hud.HudI18n.t("On Login"), net.liuhui.ai.hud.HudI18n.t("TPS Watchdog")}
+                : new String[]{net.liuhui.ai.hud.HudI18n.t("Interval"), net.liuhui.ai.hud.HudI18n.t("Once"), net.liuhui.ai.hud.HudI18n.t("Daily"), net.liuhui.ai.hud.HudI18n.t("On Login")};
         ImGui.pushStyleVar(ImGuiStyleVar.FrameRounding, 10.0f * s);
         for (int i = 0; i < triggers.length; i++) {
             if (i > 0 && i != 4) ImGui.sameLine(0, 4.0f * s);
@@ -1325,27 +1325,27 @@ public final class AiImGuiCards {
 
         String trig = st.getTaskTriggerType();
         if ("WATCHDOG_TPS_LT".equals(trig)) {
-            AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("TPS Threshold (e.g. 18.0)", "TPS 阈值 (低于此值触发，如 18.0)"));
+            AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("TPS Threshold (e.g. 18.0)"));
             ImGui.setNextItemWidth(-1.0f);
             if (ImGui.inputText("##t_thr", taskValBuf)) {
                 try { st.setTaskThreshold(Double.parseDouble(taskValBuf.get().trim())); } catch (NumberFormatException ignored) {}
             }
-            AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Sustain seconds (e.g. 15)", "持续秒数 (sustainSec，如 15)"));
+            AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Sustain seconds (e.g. 15)"));
             ImGui.setNextItemWidth(-1.0f);
             if (ImGui.inputText("##t_sus", taskSustainBuf)) {
                 try { st.setTaskSustainSec(Integer.parseInt(taskSustainBuf.get().trim())); } catch (NumberFormatException ignored) {}
             }
         } else if (!"ON_LOGIN".equals(trig)) {
-            String valLbl = "DAILY_TIME".equals(trig) ? net.liuhui.ai.hud.HudI18n.t("Time (HH:mm)", "时间 (HH:mm)")
-                    : ("ONCE_DELAY".equals(trig) ? net.liuhui.ai.hud.HudI18n.t("Delay (e.g. 30s / 10m)", "延迟 (如 30s / 10m)") : net.liuhui.ai.hud.HudI18n.t("Interval (e.g. 30m / 60s)", "间隔 (如 30m / 60s)"));
+            String valLbl = "DAILY_TIME".equals(trig) ? net.liuhui.ai.hud.HudI18n.t("Time (HH:mm)")
+                    : ("ONCE_DELAY".equals(trig) ? net.liuhui.ai.hud.HudI18n.t("Delay (e.g. 30s / 10m)") : net.liuhui.ai.hud.HudI18n.t("Interval (e.g. 30m / 60s)"));
             AiImGuiStudio.textDisabledSafe(valLbl);
             ImGui.setNextItemWidth(-1.0f);
             if (ImGui.inputText("##t_val", taskValBuf)) st.setTaskValueInputDirect(taskValBuf.get());
         }
 
-        AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Notify Via", "提醒方式"));
+        AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Notify Via"));
         String[] nModes = {"TOAST", "CHAT", "SILENT"};
-        String[] nLabels = {net.liuhui.ai.hud.HudI18n.t("Toast", "弹窗"), net.liuhui.ai.hud.HudI18n.t("Chat", "对话"), net.liuhui.ai.hud.HudI18n.t("Silent", "静默")};
+        String[] nLabels = {net.liuhui.ai.hud.HudI18n.t("Toast"), net.liuhui.ai.hud.HudI18n.t("Chat"), net.liuhui.ai.hud.HudI18n.t("Silent")};
         ImGui.pushStyleVar(ImGuiStyleVar.FrameRounding, 10.0f * s);
         for (int i = 0; i < nModes.length; i++) {
             if (i > 0) ImGui.sameLine(0, 4.0f * s);
@@ -1359,11 +1359,11 @@ public final class AiImGuiCards {
         boolean pending = st.isPendingAgentTaskCreate();
         ImGui.beginDisabled(pending);
         ImGui.pushStyleColor(ImGuiCol.Button, AiImGuiTheme.ACCENT_AGENT);
-        if (ImGui.button(pending ? net.liuhui.ai.hud.HudI18n.t("Submitting...", "提交中...") : (st.isEditingAgentTask() ? net.liuhui.ai.hud.HudI18n.t("Save Changes", "保存修改") : net.liuhui.ai.hud.HudI18n.t("Create Task", "创建任务")))) {
+        if (ImGui.button(pending ? net.liuhui.ai.hud.HudI18n.t("Submitting...") : (st.isEditingAgentTask() ? net.liuhui.ai.hud.HudI18n.t("Save Changes") : net.liuhui.ai.hud.HudI18n.t("Create Task")))) {
             String title = st.getTaskTitle().trim();
             String msg = st.getTaskMessage().trim();
             if (title.isEmpty() || msg.isEmpty()) {
-                st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Please enter both title and message", "请填写标题与提醒内容"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+                st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Please enter both title and message"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
             } else {
                 int intervalSec = 0;
                 String daily = "";
@@ -1373,15 +1373,15 @@ public final class AiImGuiCards {
                 if ("DAILY_TIME".equals(trig)) {
                     daily = st.getTaskValueInput().trim();
                     if (!HarnessHudState.validateDailyHHMM(daily)) {
-                        st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Time format must be HH:mm (e.g. 20:00)", "时间格式须为 HH:mm (如 20:00)"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+                        st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Time format must be HH:mm (e.g. 20:00)"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
                         valid = false;
                     }
                 } else if ("INTERVAL".equals(trig) || "ONCE_DELAY".equals(trig)) {
                     intervalSec = HarnessHudState.parseTaskIntervalSeconds(trig, st.getTaskValueInput());
                     if (intervalSec < 0) {
                         st.setStatusNotice("ONCE_DELAY".equals(trig)
-                                ? net.liuhui.ai.hud.HudI18n.t("Delay must be 10s..24h (e.g. 30s or 10m)", "延迟范围 10s..24h（如 30s 或 10m）")
-                                : net.liuhui.ai.hud.HudI18n.t("Interval must be 60s..24h (e.g. 30m or 60s)", "间隔范围 60s..24h（如 30m 或 60s）"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+                                ? net.liuhui.ai.hud.HudI18n.t("Delay must be 10s..24h (e.g. 30s or 10m)")
+                                : net.liuhui.ai.hud.HudI18n.t("Interval must be 60s..24h (e.g. 30m or 60s)"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
                         valid = false;
                     }
                 }
@@ -1396,7 +1396,7 @@ public final class AiImGuiCards {
         ImGui.popStyleColor(1);
         ImGui.endDisabled();
         ImGui.sameLine(0, 8.0f * s);
-        if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Cancel", "取消"))) {
+        if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Cancel"))) {
             st.cancelEditAgentTask();
             lastSyncedTaskFormKey = "";
         }
@@ -1416,7 +1416,7 @@ public final class AiImGuiCards {
                 AiImGuiTheme.redF(AiImGuiTheme.ACCENT_HARNESS),
                 AiImGuiTheme.greenF(AiImGuiTheme.ACCENT_HARNESS),
                 AiImGuiTheme.blueF(AiImGuiTheme.ACCENT_HARNESS),
-                1.0f, net.liuhui.ai.hud.HudI18n.t("Ops Inspector", "工程检查器"));
+                1.0f, net.liuhui.ai.hud.HudI18n.t("Ops Inspector"));
         AiImGuiRuntime.get().popFontSafe();
         ImGui.sameLine(w - (isOverlay ? 68.0f : 38.0f) * s);
         if (AiImGuiStudio.ghostIconButton("##insp_ref", 24.0f * s,
@@ -1446,7 +1446,7 @@ public final class AiImGuiCards {
 
         AiImGuiRuntime.get().pushCaptionFont();
         boolean stale = tel.hasValidSample() && tel.isStale(serverNow, 30_000L);
-        AiImGuiStudio.textDisabledSafe(!tel.hasValidSample() ? net.liuhui.ai.hud.HudI18n.t("Live Pulse (No Data)", "实时脉搏（未采样）") : (stale ? net.liuhui.ai.hud.HudI18n.t("Live Pulse (Stale)", "实时脉搏（数据已过期）") : net.liuhui.ai.hud.HudI18n.t("Live Pulse · 60s", "实时脉搏 · 60s")));
+        AiImGuiStudio.textDisabledSafe(!tel.hasValidSample() ? net.liuhui.ai.hud.HudI18n.t("Live Pulse (No Data)") : (stale ? net.liuhui.ai.hud.HudI18n.t("Live Pulse (Stale)") : net.liuhui.ai.hud.HudI18n.t("Live Pulse · 60s")));
         AiImGuiRuntime.get().popFontSafe();
 
         AiImGuiRuntime.get().pushTitleFont();
@@ -1485,13 +1485,13 @@ public final class AiImGuiCards {
                     : (tel.msptP50() <= 48.0 ? AiImGuiTheme.ACCENT_GOLD_GATE : AiImGuiTheme.STATE_ERR);
             sdl.pathStroke(lineCol, 0, Math.max(1.5f, 1.8f * s));
         } else {
-            String empty = net.liuhui.ai.hud.HudI18n.t("Waiting for telemetry samples...", "等待服务端采样波形...");
+            String empty = net.liuhui.ai.hud.HudI18n.t("Waiting for telemetry samples...");
             ImVec2 es = ImGui.calcTextSize(empty);
             sdl.addText(spPos.x + (spW - es.x) * 0.5f, spPos.y + (spH - es.y) * 0.5f, AiImGuiTheme.TEXT_PLACEHOLDER, empty);
         }
         ImGui.dummy(spW, spH + 4.0f * s);
-        AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Online ", "在线 ") + (tel.hasValidSample() ? tel.onlinePlayers() : ov.onlinePlayers())
-                + net.liuhui.ai.hud.HudI18n.t("  ·  Trains ", "  ·  列车 ") + (tel.hasValidSample() ? tel.activeTrains() : ov.activeTrains()));
+        AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Online ") + (tel.hasValidSample() ? tel.onlinePlayers() : ov.onlinePlayers())
+                + net.liuhui.ai.hud.HudI18n.t("  ·  Trains ") + (tel.hasValidSample() ? tel.activeTrains() : ov.activeTrains()));
         AiImGuiRuntime.get().popFontSafe();
         ImGui.endChild();
         ImGui.getWindowDrawList().addRect(
@@ -1510,18 +1510,18 @@ public final class AiImGuiCards {
         ImGui.beginChild("##insp_spatial", 0.0f, 0.0f,
                 ImGuiChildFlags.AutoResizeY | ImGuiChildFlags.AlwaysUseWindowPadding, ImGuiWindowFlags.NoScrollbar);
         AiImGuiRuntime.get().pushCaptionFont();
-        AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Spatial Context", "空间锚点"));
+        AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Spatial Context"));
         String worldName = !tel.world().isEmpty() ? tel.world() : ov.world();
-        ImGui.textUnformatted(AiImGuiStudio.displayText(worldName.isEmpty() ? net.liuhui.ai.hud.HudI18n.t("Unknown World", "未知世界") : worldName)
+        ImGui.textUnformatted(AiImGuiStudio.displayText(worldName.isEmpty() ? net.liuhui.ai.hud.HudI18n.t("Unknown World") : worldName)
                 + (tel.hasValidSample() ? String.format(Locale.US, "  [%d, %d]", tel.chunkX(), tel.chunkZ()) : ""));
-        AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Region: ", "保护区: ") + AiImGuiStudio.displayText(tel.plotOrRes()));
+        AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Region: ") + AiImGuiStudio.displayText(tel.plotOrRes()));
         AiImGuiStudio.textDisabledSafe(tel.selectionVolume() > 0
-                ? String.format(Locale.US, net.liuhui.ai.hud.HudI18n.t("FAWE Selection: %,d blocks", "FAWE 选区: %,d 方块"), tel.selectionVolume())
-                : net.liuhui.ai.hud.HudI18n.t("FAWE Selection: None", "FAWE 选区: 未选定"));
+                ? String.format(Locale.US, net.liuhui.ai.hud.HudI18n.t("FAWE Selection: %,d blocks"), tel.selectionVolume())
+                : net.liuhui.ai.hud.HudI18n.t("FAWE Selection: None"));
         ImGui.dummy(0, 4.0f * s);
-        renderChipToggleButton(net.liuhui.ai.hud.HudI18n.t("Attach @Chunk", "挂载 @脚下区块"), HarnessHudState.CHIP_CURRENT_CHUNK, st, s);
+        renderChipToggleButton(net.liuhui.ai.hud.HudI18n.t("Attach @Chunk"), HarnessHudState.CHIP_CURRENT_CHUNK, st, s);
         ImGui.sameLine(0, 4.0f * s);
-        renderChipToggleButton(net.liuhui.ai.hud.HudI18n.t("Attach @FAWE", "挂载 @FAWE"), HarnessHudState.CHIP_FAWE_SELECTION, st, s);
+        renderChipToggleButton(net.liuhui.ai.hud.HudI18n.t("Attach @FAWE"), HarnessHudState.CHIP_FAWE_SELECTION, st, s);
         AiImGuiRuntime.get().popFontSafe();
         ImGui.endChild();
         ImGui.getWindowDrawList().addRect(
@@ -1541,10 +1541,10 @@ public final class AiImGuiCards {
                 ImGuiChildFlags.AutoResizeY | ImGuiChildFlags.AlwaysUseWindowPadding, ImGuiWindowFlags.NoScrollbar);
         AiImGuiRuntime.get().pushCaptionFont();
         AiImGuiStudio.textDisabledSafe(st.isBusy()
-                ? String.format(Locale.US, net.liuhui.ai.hud.HudI18n.t("7-Stage Pipeline · %.1fs", "7 阶段管线 · %.1fs"), st.getLiveElapsedMs(now) / 1000.0)
+                ? String.format(Locale.US, net.liuhui.ai.hud.HudI18n.t("7-Stage Pipeline · %.1fs"), st.getLiveElapsedMs(now) / 1000.0)
                 : (st.getLastCompletedElapsedMs() > 0L
-                ? String.format(Locale.US, net.liuhui.ai.hud.HudI18n.t("7-Stage Pipeline · Last %.1fs", "7 阶段管线 · 上次 %.1fs"), st.getLastCompletedElapsedMs() / 1000.0)
-                : net.liuhui.ai.hud.HudI18n.t("7-Stage Pipeline · Idle", "7 阶段管线 · 待命")));
+                ? String.format(Locale.US, net.liuhui.ai.hud.HudI18n.t("7-Stage Pipeline · Last %.1fs"), st.getLastCompletedElapsedMs() / 1000.0)
+                : net.liuhui.ai.hud.HudI18n.t("7-Stage Pipeline · Idle")));
         int activeIdx = resolvePipelineStageIndex(st);
         ImDrawList pdl = ImGui.getWindowDrawList();
         float pw = Math.max(100.0f, ImGui.getContentRegionAvailX());
@@ -1584,19 +1584,19 @@ public final class AiImGuiCards {
         ImGui.beginChild("##insp_undo", 0.0f, 0.0f,
                 ImGuiChildFlags.AutoResizeY | ImGuiChildFlags.AlwaysUseWindowPadding, ImGuiWindowFlags.NoScrollbar);
         AiImGuiRuntime.get().pushCaptionFont();
-        AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Rollback Audit Stack", "可回滚审计栈"));
+        AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Rollback Audit Stack"));
         List<HarnessHudState.UndoStackEntry> stack = st.getUndoStack();
         if (stack.isEmpty()) {
-            AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("No rollback entries in this session", "本会话暂无可回滚变更"));
+            AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("No rollback entries in this session"));
         } else {
             for (HarnessHudState.UndoStackEntry u : stack) {
                 ImGui.textUnformatted(AiImGuiStudio.displayText(u.summary().isEmpty() ? u.auditId() : u.summary()));
                 ImGui.sameLine(Math.max(80.0f, ImGui.getContentRegionAvailX() - 42.0f * s));
                 if (u.reverted()) {
-                    AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Rolled Back", "已回滚"));
+                    AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Rolled Back"));
                 } else if (st.isUndoTokenPending(u.undoToken())) {
-                    AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Requesting rollback...", "回滚请求中..."));
-                } else if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Undo##ust_", "回滚##ust_") + u.undoToken())) {
+                    AiImGuiStudio.textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Requesting rollback..."));
+                } else if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Undo##ust_") + u.undoToken())) {
                     HarnessNetworking.sendUndoAudit(u.undoToken());
                 }
             }

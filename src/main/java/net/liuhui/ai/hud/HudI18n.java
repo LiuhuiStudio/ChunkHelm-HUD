@@ -4,20 +4,21 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * 10-Language HUD Internationalization helper for ChunkHelm HUD v5.7.4 (zero Minecraft imports).
+ * 10-Language HUD Internationalization helper for ChunkHelm HUD v5.7.5 (zero Minecraft imports).
  *
  * <p>Supported languages: {@code en}, {@code zh}, {@code zh_tw}, {@code ja}, {@code ko},
  * {@code de}, {@code fr}, {@code es}, {@code pt_br}, {@code ru} (plus {@link LangMode#AUTO} auto-detect).
+ * All non-English strings live in external UTF-8 resource bundles under {@code /lang/*.properties}.
  */
 public final class HudI18n {
 
     public enum LangMode {
         AUTO("auto", "auto", "Auto"),
         EN_US("en_US", "en", "EN"),
-        ZH_CN("zh_CN", "zh", "简体"),
-        ZH_TW("zh_tw", "zh_tw", "繁體"),
-        JA("ja", "ja", "日本語"),
-        KO("ko", "ko", "한국어"),
+        ZH_CN("zh_CN", "zh", HudI18nBundles.compat("selector.zh_CN", "ZH")),
+        ZH_TW("zh_tw", "zh_tw", HudI18nBundles.compat("selector.zh_tw", "ZH-TW")),
+        JA("ja", "ja", HudI18nBundles.compat("selector.ja", "JA")),
+        KO("ko", "ko", HudI18nBundles.compat("selector.ko", "KO")),
         DE("de", "de", "DE"),
         FR("fr", "fr", "FR"),
         ES("es", "es", "ES"),
@@ -77,6 +78,7 @@ public final class HudI18n {
 
     private static volatile LangMode mode = LangMode.AUTO;
     private static volatile String detectedClientLang = "";
+    private static volatile String serverForcedLang = null;
 
     private HudI18n() {}
 
@@ -100,79 +102,154 @@ public final class HudI18n {
         detectedClientLang = mcLangCode == null ? "" : mcLangCode.trim().toLowerCase(Locale.ROOT);
     }
 
+    public static String getServerForcedLang() {
+        return serverForcedLang;
+    }
+
+    public static void setServerForcedLang(String langCode) {
+        if (langCode == null || langCode.isBlank()) {
+            serverForcedLang = null;
+        } else {
+            serverForcedLang = mapClientLocaleToBundleCode(langCode);
+        }
+    }
+
+    public static void clearServerForcedLang() {
+        serverForcedLang = null;
+    }
+
     public static void resetForTest() {
         mode = LangMode.AUTO;
         detectedClientLang = "";
+        serverForcedLang = null;
     }
 
-    /** Maps a Minecraft client language code to one of the 10 concrete {@link LangMode} values (never AUTO). */
-    public static LangMode mapClientLocale(String mcLangCode) {
-        if (mcLangCode == null || mcLangCode.isBlank()) return LangMode.EN_US;
-        String norm = mcLangCode.trim().toLowerCase(Locale.ROOT).replace('-', '_');
+    /**
+     * Resolves the active 10-language bundle code ({@code en}, {@code zh}, {@code zh_tw}, {@code ja}, {@code ko},
+     * {@code de}, {@code fr}, {@code es}, {@code pt_br}, {@code ru}).
+     * Precedence (V5.7.5 R3): explicit user manual selection ({@code mode != AUTO}) -> server-forced language -> detected client locale.
+     */
+    public static String effectiveBundleCode() {
+        LangMode cur = mode;
+        if (cur != LangMode.AUTO) return cur.bundleCode();
+        String forced = serverForcedLang;
+        if (forced != null && !forced.isBlank()) return forced;
+        return mapClientLocaleToBundleCode(detectedClientLang);
+    }
+
+    /** Maps any Minecraft client locale code (e.g. {@code en_us}, {@code zh_tw}, {@code ja_jp}) to one of the 10 canonical bundle codes. */
+    public static String mapClientLocaleToBundleCode(String rawLocale) {
+        if (rawLocale == null || rawLocale.isBlank()) return "en";
+        String norm = rawLocale.trim().toLowerCase(Locale.ROOT).replace('-', '_');
         if (norm.equals("zh_tw") || norm.equals("zh_hk") || norm.equals("zh_mo")
                 || norm.startsWith("zh_tw_") || norm.startsWith("zh_hk_") || norm.startsWith("zh_mo_")
                 || norm.startsWith("zh_hant")) {
-            return LangMode.ZH_TW;
+            return "zh_tw";
         }
-        if (norm.startsWith("zh")) return LangMode.ZH_CN;
-        if (norm.startsWith("ja")) return LangMode.JA;
-        if (norm.startsWith("ko")) return LangMode.KO;
-        if (norm.startsWith("de")) return LangMode.DE;
-        if (norm.startsWith("fr")) return LangMode.FR;
-        if (norm.startsWith("es")) return LangMode.ES;
-        if (norm.startsWith("pt")) return LangMode.PT_BR;
-        if (norm.startsWith("ru")) return LangMode.RU;
-        return LangMode.EN_US;
+        if (norm.startsWith("zh")) return "zh";
+        if (norm.startsWith("ja")) return "ja";
+        if (norm.startsWith("ko")) return "ko";
+        if (norm.startsWith("de")) return "de";
+        if (norm.startsWith("fr")) return "fr";
+        if (norm.startsWith("es")) return "es";
+        if (norm.startsWith("pt")) return "pt_br";
+        if (norm.startsWith("ru")) return "ru";
+        return "en";
     }
 
-    /** Resolves active concrete language (never AUTO). */
     public static LangMode effectiveLang() {
-        LangMode m = mode;
-        if (m != null && m != LangMode.AUTO) return m;
-        return mapClientLocale(detectedClientLang);
+        String code = effectiveBundleCode();
+        return switch (code) {
+            case "zh" -> LangMode.ZH_CN;
+            case "zh_tw" -> LangMode.ZH_TW;
+            case "ja" -> LangMode.JA;
+            case "ko" -> LangMode.KO;
+            case "de" -> LangMode.DE;
+            case "fr" -> LangMode.FR;
+            case "es" -> LangMode.ES;
+            case "pt_br" -> LangMode.PT_BR;
+            case "ru" -> LangMode.RU;
+            default -> LangMode.EN_US;
+        };
     }
 
-    /** Active canonical 10-language bundle code: en, zh, zh_tw, ja, ko, de, fr, es, pt_br, or ru. */
-    public static String effectiveBundleCode() {
-        return effectiveLang().bundleCode();
-    }
-
-    /** Wire code for effective language (preserves en_US / zh_CN compatibility). */
     public static String effectiveCode() {
         return effectiveLang().wire();
     }
 
-    /** True when Simplified or Traditional Chinese UI is currently active. */
     public static boolean isZh() {
-        LangMode eff = effectiveLang();
-        return eff == LangMode.ZH_CN || eff == LangMode.ZH_TW;
+        String code = effectiveBundleCode();
+        return "zh".equals(code) || "zh_tw".equals(code);
     }
 
-    /** Looks up a fixed UI bundle key in the active 10-language bundle with clean English fallback. */
+    /** Translates a fixed UI bundle key in the active language with automatic English fallback. */
     public static String tr(String key) {
         return HudI18nBundles.get(effectiveBundleCode(), key);
     }
 
+    /** Formats a fixed UI bundle key in the active language using {@link String#format(Locale, String, Object...)}. */
     public static String tr(String key, Object... args) {
-        String tmpl = HudI18nBundles.get(effectiveBundleCode(), key);
+        String tmpl = tr(key);
         if (args == null || args.length == 0) return tmpl;
         try {
-            return String.format(Locale.US, tmpl, args);
+            return String.format(Locale.ROOT, tmpl, args);
         } catch (Exception ignored) {
             return tmpl;
         }
     }
 
     /**
-     * Inline selector: returns exact 10-language bundle translation when present for {@code en},
-     * {@code zh} for Simplified Chinese, or clean English fallback.
+     * Resolves an English UI text via the 10-language bundle index and external {@code /lang/t_zh.properties}
+     * resource table (zero Chinese literals in Java source).
+     */
+    public static String t(String en) {
+        if (en == null) return "";
+        String code = effectiveBundleCode();
+        if (!"en".equals(code)) {
+            String bundleHit = HudI18nBundles.lookupByEnglish(code, en);
+            if (bundleHit != null && !bundleHit.isEmpty()) {
+                return bundleHit;
+            }
+            if ("zh".equals(code) || "zh_tw".equals(code)) {
+                String zhHit = HudI18nBundles.lookupInlineZh(en);
+                if (zhHit != null && !zhHit.isEmpty()) {
+                    return zhHit;
+                }
+            }
+        }
+        return en;
+    }
+
+    /** Formats a localized template looked up via {@link #t(String)}. */
+    public static String tf(String enFmt, Object... args) {
+        String tmpl = t(enFmt);
+        if (args == null || args.length == 0) return tmpl;
+        try {
+            return String.format(Locale.ROOT, tmpl, args);
+        } catch (Exception ignored) {
+            return tmpl;
+        }
+    }
+
+    /**
+     * Backward-compatible bilingual helper: checks the 10-language bundle index first so all 10 languages
+     * resolve automatically; falls back to {@code zh} for Simplified Chinese and {@code en} otherwise.
      */
     public static String t(String en, String zh) {
-        LangMode eff = effectiveLang();
-        if (eff == LangMode.EN_US) return en;
-        if (eff == LangMode.ZH_CN) return zh;
-        String translated = HudI18nBundles.lookupByEnglish(eff.bundleCode(), en);
-        if (translated != null && !translated.isEmpty()) return translated;
+        String code = effectiveBundleCode();
+        if (!"en".equals(code)) {
+            String bundleHit = HudI18nBundles.lookupByEnglish(code, en);
+            if (bundleHit != null && !bundleHit.isEmpty()) {
+                return bundleHit;
+            }
+            if ("zh".equals(code)) {
+                return zh != null ? zh : en;
+            }
+            if ("zh_tw".equals(code)) {
+                String zhHit = HudI18nBundles.lookupInlineZh(en);
+                return (zhHit != null && !zhHit.isEmpty()) ? zhHit : (zh != null ? zh : en);
+            }
+        }
         return en;
     }
 
@@ -184,8 +261,16 @@ public final class HudI18n {
         return tr("persona.default_badge");
     }
 
+    public static String langToggleLabel() {
+        return langToggleLabel(mode);
+    }
+
     public static String langToggleLabel(LangMode m) {
-        return (m != null ? m : LangMode.AUTO).selectorLabel();
+        if (m == null) return "Auto";
+        if (m == LangMode.AUTO) {
+            return "Auto (" + effectiveLang().selectorLabel() + ")";
+        }
+        return m.selectorLabel();
     }
 
     public static String modeLabel(HarnessHudState.UiMode uiMode) {
@@ -210,50 +295,52 @@ public final class HudI18n {
 
     public static String thinkingLabel(String level) {
         if (level == null || level.isBlank()) return tr("thinking.low");
-        return switch (level.trim().toLowerCase(Locale.ROOT)) {
-            case "auto", "自动" -> tr("thinking.auto");
-            case "low", "低" -> tr("thinking.low");
-            case "medium", "med", "中" -> tr("thinking.medium");
-            case "high", "高" -> tr("thinking.high");
-            case "xhigh", "max", "极高", "超高" -> tr("thinking.xhigh");
-            case "fixed", "固定", "固定推理" -> tr("thinking.fixed");
-            default -> level;
-        };
+        String trim = level.trim();
+        String low = trim.toLowerCase(Locale.ROOT);
+        if ("auto".equals(low) || HudI18nBundles.compatList("thinking.auto_aliases").contains(trim)) return tr("thinking.auto");
+        if ("low".equals(low) || HudI18nBundles.compatList("thinking.low_aliases").contains(trim)) return tr("thinking.low");
+        if ("medium".equals(low) || "med".equals(low) || HudI18nBundles.compatList("thinking.medium_aliases").contains(trim)) return tr("thinking.medium");
+        if ("high".equals(low) || HudI18nBundles.compatList("thinking.high_aliases").contains(trim)) return tr("thinking.high");
+        if ("xhigh".equals(low) || "max".equals(low) || HudI18nBundles.compatList("thinking.xhigh_aliases").contains(trim)) return tr("thinking.xhigh");
+        if ("fixed".equals(low) || HudI18nBundles.compatList("thinking.fixed_aliases").contains(trim)) return tr("thinking.fixed");
+        return level;
     }
 
     public static String localizeRoleBadge(String rawRole) {
         if (rawRole == null || rawRole.isBlank()) return tr("role.player");
-        return switch (rawRole.trim()) {
-            case "玩家", "普通玩家", "Player" -> tr("role.player");
-            case "初级建筑师", "普通建筑师", "建筑师", "Junior Builder" -> tr("role.junior_builder");
-            case "高级建筑师", "Senior Builder" -> tr("role.senior_builder");
-            case "管理员", "管理", "Admin" -> tr("role.admin");
-            case "服主", "Owner" -> tr("role.owner");
-            default -> rawRole;
-        };
+        String trim = rawRole.trim();
+        if ("Player".equals(trim) || HudI18nBundles.compatList("role.player_aliases").contains(trim)) return tr("role.player");
+        if ("Junior Builder".equals(trim) || HudI18nBundles.compatList("role.junior_aliases").contains(trim)) return tr("role.junior_builder");
+        if ("Senior Builder".equals(trim) || HudI18nBundles.compatList("role.senior_aliases").contains(trim)) return tr("role.senior_builder");
+        if ("Admin".equals(trim) || HudI18nBundles.compatList("role.admin_aliases").contains(trim)) return tr("role.admin");
+        if ("Owner".equals(trim) || HudI18nBundles.compatList("role.owner_aliases").contains(trim)) return tr("role.owner");
+        return rawRole;
     }
 
     public static String localizeModelBadge(String rawBadge) {
         if (rawBadge == null || rawBadge.isBlank()) return tr("model.default_badge");
         if (effectiveLang() == LangMode.ZH_CN) return rawBadge;
         return rawBadge
-                .replace("自动", tr("thinking.auto"))
-                .replace("固定推理", tr("thinking.fixed"))
-                .replace("固定", tr("thinking.fixed"))
-                .replace("极高", tr("thinking.xhigh"))
-                .replace("超高", tr("thinking.xhigh"))
-                .replace("· 低", "· " + tr("thinking.low"))
-                .replace("· 中", "· " + tr("thinking.medium"))
-                .replace("· 高", "· " + tr("thinking.high"))
-                .replace("低", tr("thinking.low"))
-                .replace("中", tr("thinking.medium"))
-                .replace("高", tr("thinking.high"));
+                .replace(HudI18nBundles.compat("badge.replace.auto", "Auto"), tr("thinking.auto"))
+                .replace(HudI18nBundles.compat("badge.replace.fixed_long", "Fixed"), tr("thinking.fixed"))
+                .replace(HudI18nBundles.compat("badge.replace.fixed", "Fixed"), tr("thinking.fixed"))
+                .replace(HudI18nBundles.compat("badge.replace.xhigh1", "XHigh"), tr("thinking.xhigh"))
+                .replace(HudI18nBundles.compat("badge.replace.xhigh2", "XHigh"), tr("thinking.xhigh"))
+                .replace(HudI18nBundles.compat("badge.replace.dot_low", "· Low"), "· " + tr("thinking.low"))
+                .replace(HudI18nBundles.compat("badge.replace.dot_medium", "· Medium"), "· " + tr("thinking.medium"))
+                .replace(HudI18nBundles.compat("badge.replace.dot_high", "· High"), "· " + tr("thinking.high"))
+                .replace(HudI18nBundles.compat("badge.replace.low", "Low"), tr("thinking.low"))
+                .replace(HudI18nBundles.compat("badge.replace.medium", "Medium"), tr("thinking.medium"))
+                .replace(HudI18nBundles.compat("badge.replace.high", "High"), tr("thinking.high"));
     }
 
     public static String localizeAgentName(String rawName) {
         if (rawName == null || rawName.isBlank()) return tr("agent.default_name");
         String trimmed = rawName.trim();
-        if ("流徽驻守代理".equals(trimmed) || "ChunkHelm 驻守代理".equals(trimmed) || "ChunkHelm Agent".equals(trimmed)) {
+        String sfx = HudI18nBundles.compat("agent.legacy_suffix", "");
+        if ("ChunkHelm Agent".equals(trimmed)
+                || HudI18nBundles.compatList("agent.legacy_names").contains(trimmed)
+                || (!sfx.isEmpty() && trimmed.endsWith(sfx))) {
             return tr("agent.default_name");
         }
         return rawName;
@@ -261,29 +348,30 @@ public final class HudI18n {
 
     public static String localizePersonaBadge(String rawBadge) {
         if (rawBadge == null || rawBadge.isBlank()) return defaultPersonaBadge();
-        if (rawBadge.contains("系统提示")) {
-            return tr("persona.system");
+        for (String m : HudI18nBundles.compatList("persona.system_markers")) {
+            if (rawBadge.contains(m)) return tr("persona.system");
         }
-        if (rawBadge.contains("流徽助手")) {
-            return defaultPersonaBadge();
+        for (String m : HudI18nBundles.compatList("persona.legacy_markers")) {
+            if (rawBadge.contains(m)) return defaultPersonaBadge();
         }
         return rawBadge;
     }
 
     public static String localizeWorldName(String rawWorld) {
-        if (rawWorld == null || rawWorld.isBlank() || "未知世界".equals(rawWorld.trim())) {
+        if (rawWorld == null || rawWorld.isBlank()
+                || HudI18nBundles.compatList("world.unknown_aliases").contains(rawWorld.trim())) {
             return tr("world.unknown");
         }
-        return switch (rawWorld.trim()) {
-            case "主世界", "Overworld" -> tr("world.overworld");
-            case "下界", "The Nether" -> tr("world.nether");
-            case "末地", "The End" -> tr("world.end");
-            default -> rawWorld;
-        };
+        String trim = rawWorld.trim();
+        if ("Overworld".equals(trim) || HudI18nBundles.compatList("world.overworld_aliases").contains(trim)) return tr("world.overworld");
+        if ("The Nether".equals(trim) || HudI18nBundles.compatList("world.nether_aliases").contains(trim)) return tr("world.nether");
+        if ("The End".equals(trim) || HudI18nBundles.compatList("world.end_aliases").contains(trim)) return tr("world.end");
+        return rawWorld;
     }
 
     public static String localizePlotOrRes(String raw) {
-        if (raw == null || raw.isBlank() || "无保护区".equals(raw.trim()) || "Unclaimed".equals(raw.trim())) {
+        if (raw == null || raw.isBlank() || "Unclaimed".equals(raw.trim())
+                || HudI18nBundles.compatList("plot.unclaimed_aliases").contains(raw.trim())) {
             return tr("plot.unclaimed");
         }
         return raw;

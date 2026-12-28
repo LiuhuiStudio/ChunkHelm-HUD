@@ -236,6 +236,14 @@ public final class HarnessNetworking {
     }
 
     private static void handleHelloAck(JsonObject obj, HarnessHudState st) {
+        // V5.7.5 R2: Isolate connection-scoped serverForcedLang from detectedClientLang (never clobbers client locale or manual user preference when langForced=false!)
+        String srvLang = str(obj, "lang");
+        boolean srvLangForced = boolVal(obj, "langForced", false);
+        if (srvLangForced && !srvLang.isBlank()) {
+            HudI18n.setServerForcedLang(srvLang);
+        } else {
+            HudI18n.clearServerForcedLang();
+        }
         List<HarnessHudState.PersonaItem> items = parsePersonas(obj, "personas", false);
         List<HarnessHudState.PersonaItem> customItems = parsePersonas(obj, "customPersonas", true);
 
@@ -604,10 +612,10 @@ public final class HarnessNetworking {
             String title = str(a, "title");
             if (title.isBlank()) {
                 title = switch (type) {
-                    case "SERVER_DIAGNOSTIC" -> net.liuhui.ai.hud.HudI18n.t("Server Health Check", "服务器健康诊断");
-                    case "SELECTION_PREFLIGHT" -> net.liuhui.ai.hud.HudI18n.t("Selection Preflight", "建筑选区预检");
-                    case "DIFF_APPROVAL" -> net.liuhui.ai.hud.HudI18n.t("Change Proposal", "变更审批单");
-                    case "AUDIT_ROLLBACK" -> net.liuhui.ai.hud.HudI18n.t("Execution Audit", "执行验收审计");
+                    case "SERVER_DIAGNOSTIC" -> net.liuhui.ai.hud.HudI18n.t("Server Health Check");
+                    case "SELECTION_PREFLIGHT" -> net.liuhui.ai.hud.HudI18n.t("Selection Preflight");
+                    case "DIFF_APPROVAL" -> net.liuhui.ai.hud.HudI18n.t("Change Proposal");
+                    case "AUDIT_ROLLBACK" -> net.liuhui.ai.hud.HudI18n.t("Execution Audit");
                     default -> type;
                 };
             }
@@ -753,6 +761,8 @@ public final class HarnessNetworking {
         o.addProperty("protocolMinor", PROTOCOL_MINOR);
         o.addProperty("modVersion", MOD_VERSION);
         o.addProperty("activeMode", st.getUiMode().wire());
+        o.addProperty("lang", HudI18n.effectiveBundleCode());
+        o.addProperty("langMode", HudI18n.getMode().wire());
         return send(o);
     }
 
@@ -760,7 +770,7 @@ public final class HarnessNetworking {
         HarnessHudState st = HarnessHudState.get();
         HarnessHudState.UiMode eff = mode == null ? HarnessHudState.UiMode.CHAT : mode;
         if (eff == HarnessHudState.UiMode.HARNESS && !st.canUseHarness()) {
-            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Insufficient permission for Ops Harness", "当前权限无法使用 Harness 工作台"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Insufficient permission for Ops Harness"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
             return false;
         }
         st.setUiMode(eff);
@@ -815,7 +825,7 @@ public final class HarnessNetworking {
     public static boolean sendCancelRequest(long requestId) {
         HarnessHudState st = HarnessHudState.get();
         if (!st.supportsV13()) {
-            st.setStatusNotice(st.getUnsupportedReasonLabel(3) + net.liuhui.ai.hud.HudI18n.t("; cancel request unsupported", "，不支持主动停止请求"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(st.getUnsupportedReasonLabel(3) + net.liuhui.ai.hud.HudI18n.t("; cancel request unsupported"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
             return false;
         }
         JsonObject o = new JsonObject();
@@ -836,7 +846,7 @@ public final class HarnessNetworking {
     public static boolean sendApprovePlan(long turnId, String sessionId, long generation, String proposalHash) {
         HarnessHudState st = HarnessHudState.get();
         if (!st.supportsV13() || turnId <= 0L) {
-            st.setStatusNotice(st.getUnsupportedReasonLabel(3) + net.liuhui.ai.hud.HudI18n.t("; plan approval unsupported", "，不支持计划审批"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(st.getUnsupportedReasonLabel(3) + net.liuhui.ai.hud.HudI18n.t("; plan approval unsupported"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
             return false;
         }
         JsonObject o = new JsonObject();
@@ -850,7 +860,7 @@ public final class HarnessNetworking {
         boolean sent = send(o);
         if (!sent) {
             st.clearPlanDecisionSubmitted(turnId);
-            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Action not sent; please retry", "操作未发出，请稍候重试"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Action not sent; please retry"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
         }
         return sent;
     }
@@ -858,7 +868,7 @@ public final class HarnessNetworking {
     public static boolean sendCancelPlan(long turnId, String sessionId, long generation) {
         HarnessHudState st = HarnessHudState.get();
         if (!st.supportsV13() || turnId <= 0L) {
-            st.setStatusNotice(st.getUnsupportedReasonLabel(3) + net.liuhui.ai.hud.HudI18n.t("; cancelling plan unsupported", "，不支持取消计划"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(st.getUnsupportedReasonLabel(3) + net.liuhui.ai.hud.HudI18n.t("; cancelling plan unsupported"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
             return false;
         }
         JsonObject o = new JsonObject();
@@ -869,7 +879,7 @@ public final class HarnessNetworking {
         boolean sent = send(o);
         if (!sent) {
             st.clearPlanDecisionSubmitted(turnId);
-            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Action not sent; please retry", "操作未发出，请稍候重试"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Action not sent; please retry"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
         }
         return sent;
     }
@@ -877,7 +887,7 @@ public final class HarnessNetworking {
     public static boolean sendEscalateProposal(String proposalId, long turnId, String sessionId, long generation) {
         HarnessHudState st = HarnessHudState.get();
         if (!st.supportsV15()) {
-            st.setStatusNotice(st.getUnsupportedReasonLabel(5) + net.liuhui.ai.hud.HudI18n.t("; admin escalation unsupported", "，不支持提交管理员审批单"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(st.getUnsupportedReasonLabel(5) + net.liuhui.ai.hud.HudI18n.t("; admin escalation unsupported"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
             return false;
         }
         JsonObject o = new JsonObject();
@@ -889,9 +899,9 @@ public final class HarnessNetworking {
         boolean sent = send(o);
         if (sent) {
             st.markProposalEscalated(proposalId);
-            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Escalated to online admins", "已提交给在线管理员审批"), 3_000L);
+            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Escalated to online admins"), 3_000L);
         } else {
-            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Failed to submit escalation; please retry", "提交审批单失败，请稍候重试"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Failed to submit escalation; please retry"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
         }
         return sent;
     }
@@ -900,7 +910,7 @@ public final class HarnessNetworking {
         HarnessHudState st = HarnessHudState.get();
         if (undoToken == null || undoToken.isBlank()) return false;
         if (!st.supportsV15()) {
-            st.setStatusNotice(st.getUnsupportedReasonLabel(5) + net.liuhui.ai.hud.HudI18n.t("; rollback unsupported", "，不支持一键回滚"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(st.getUnsupportedReasonLabel(5) + net.liuhui.ai.hud.HudI18n.t("; rollback unsupported"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
             return false;
         }
         JsonObject o = new JsonObject();
@@ -910,9 +920,9 @@ public final class HarnessNetworking {
         if (sent) {
             // V5.4.1 Dot H03: Mark PENDING (never prematurely REVERTED until server confirms!)
             st.markUndoTokenPending(undoToken);
-            st.setStatusNotice(HudI18n.t("Rollback requested; awaiting server verification", "已发起回滚请求，等待服务端核验"), 3_000L);
+            st.setStatusNotice(HudI18n.t("Rollback requested; awaiting server verification"), 3_000L);
         } else {
-            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Rollback request not sent; please retry", "回滚请求未发出，请稍候重试"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Rollback request not sent; please retry"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
         }
         return sent;
     }
@@ -925,7 +935,7 @@ public final class HarnessNetworking {
         HarnessHudState st = HarnessHudState.get();
         if (handoffId == null || handoffId.isBlank()) return false;
         if (!st.supportsV14()) {
-            st.setStatusNotice(st.getUnsupportedReasonLabel(4) + net.liuhui.ai.hud.HudI18n.t("; handoff unsupported", "，不支持跨系统转交"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(st.getUnsupportedReasonLabel(4) + net.liuhui.ai.hud.HudI18n.t("; handoff unsupported"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
             return false;
         }
         JsonObject o = new JsonObject();
@@ -937,7 +947,7 @@ public final class HarnessNetworking {
         boolean sent = send(o);
         if (!sent) {
             st.clearHandoffDecisionSubmitted(handoffId);
-            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Action not sent; please retry", "操作未发出，请稍候重试"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Action not sent; please retry"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
         }
         return sent;
     }
@@ -946,7 +956,7 @@ public final class HarnessNetworking {
         HarnessHudState st = HarnessHudState.get();
         if (handoffId == null || handoffId.isBlank()) return false;
         if (!st.supportsV14()) {
-            st.setStatusNotice(st.getUnsupportedReasonLabel(4) + net.liuhui.ai.hud.HudI18n.t("; handoff unsupported", "，不支持跨系统转交"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(st.getUnsupportedReasonLabel(4) + net.liuhui.ai.hud.HudI18n.t("; handoff unsupported"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
             return false;
         }
         JsonObject o = new JsonObject();
@@ -955,7 +965,7 @@ public final class HarnessNetworking {
         boolean sent = send(o);
         if (!sent) {
             st.clearHandoffDecisionSubmitted(handoffId);
-            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Action not sent; please retry", "操作未发出，请稍候重试"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Action not sent; please retry"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
         }
         return sent;
     }
@@ -975,7 +985,7 @@ public final class HarnessNetworking {
         o.addProperty("op", "AGENT_MARK_READ");
         boolean sent = send(o);
         if (!sent) {
-            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Action not sent; please retry", "操作未发出，请稍候重试"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Action not sent; please retry"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
             return false;
         }
         st.markAgentReadLocally();
@@ -994,11 +1004,11 @@ public final class HarnessNetworking {
     ) {
         HarnessHudState st = HarnessHudState.get();
         if (!st.canUseAgent()) {
-            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Personal Agent is disabled on this server", "当前服务器未开启个人驻守代理功能"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Personal Agent is disabled on this server"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
             return false;
         }
         if (!st.supportsV13()) {
-            st.setStatusNotice(st.getUnsupportedReasonLabel(3) + net.liuhui.ai.hud.HudI18n.t("; scheduled tasks unsupported", "，不支持定时驻守任务"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(st.getUnsupportedReasonLabel(3) + net.liuhui.ai.hud.HudI18n.t("; scheduled tasks unsupported"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
             return false;
         }
         JsonObject o = new JsonObject();
@@ -1015,7 +1025,7 @@ public final class HarnessNetworking {
         }
         boolean sent = send(o);
         if (!sent) {
-            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Action not sent; please retry", "操作未发出，请稍候重试"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Action not sent; please retry"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
         }
         return sent;
     }
@@ -1032,11 +1042,11 @@ public final class HarnessNetworking {
     ) {
         HarnessHudState st = HarnessHudState.get();
         if (!st.canUseAgent()) {
-            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Personal Agent is disabled on this server", "当前服务器未开启个人驻守代理功能"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Personal Agent is disabled on this server"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
             return false;
         }
         if (!st.supportsV14() || taskId == null || taskId.isBlank()) {
-            st.setStatusNotice(st.getUnsupportedReasonLabel(4) + net.liuhui.ai.hud.HudI18n.t("; editing tasks unsupported", "，不支持编辑任务"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(st.getUnsupportedReasonLabel(4) + net.liuhui.ai.hud.HudI18n.t("; editing tasks unsupported"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
             return false;
         }
         JsonObject o = new JsonObject();
@@ -1054,7 +1064,7 @@ public final class HarnessNetworking {
         }
         boolean sent = send(o);
         if (!sent) {
-            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Action not sent; please retry", "操作未发出，请稍候重试"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Action not sent; please retry"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
         }
         return sent;
     }
@@ -1068,7 +1078,7 @@ public final class HarnessNetworking {
         o.addProperty("enabled", enabled);
         boolean sent = send(o);
         if (!sent) {
-            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Action not sent; please retry", "操作未发出，请稍候重试"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Action not sent; please retry"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
             return false;
         }
         st.applyLocalAgentTaskToggle(taskId, enabled);
@@ -1083,7 +1093,7 @@ public final class HarnessNetworking {
         o.addProperty("taskId", taskId.trim());
         boolean sent = send(o);
         if (!sent) {
-            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Action not sent; please retry", "操作未发出，请稍候重试"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Action not sent; please retry"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
         }
         return sent;
     }
@@ -1098,7 +1108,7 @@ public final class HarnessNetworking {
         o.addProperty("decision", dec);
         boolean sent = send(o);
         if (!sent) {
-            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Action not sent; please retry", "操作未发出，请稍候重试"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Action not sent; please retry"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
             return false;
         }
         st.applyLocalAgentDecision(inboxId, dec);
@@ -1135,7 +1145,7 @@ public final class HarnessNetworking {
         JsonObject o = buildAskPayload(req);
         if (!send(o)) {
             HarnessHudState.get().applyErrorCard(0L, req.targetSessionId(), "UNSENT", false, false, req.readOnly(),
-                    net.liuhui.ai.hud.HudI18n.t("Failed to send (disconnected or message too long). Ensure this server runs ChunkHelm.", "未能发送到服务端（通道未连接或内容过长），请确认已连入支持 ChunkHelm 的服务器。"),
+                    net.liuhui.ai.hud.HudI18n.t("Failed to send (disconnected or message too long). Ensure this server runs ChunkHelm."),
                     0L, "", req.text(), List.of(), req.mode());
             return false;
         }
@@ -1149,7 +1159,7 @@ public final class HarnessNetworking {
         o.addProperty("op", "SWITCH_PERSONA");
         o.addProperty("personaId", item.id().trim());
         if (!send(o)) {
-            HarnessHudState.get().applyErrorCard("UNSENT", net.liuhui.ai.hud.HudI18n.t("Failed to switch persona: disconnected.", "切换人设失败：通道尚未连接。"), 0L);
+            HarnessHudState.get().applyErrorCard("UNSENT", net.liuhui.ai.hud.HudI18n.t("Failed to switch persona: disconnected."), 0L);
             return false;
         }
         HarnessHudState.get().optimisticSwitchPersona(item);
@@ -1192,15 +1202,15 @@ public final class HarnessNetworking {
         if (sent) {
             st.onLocalNewChatStarted();
             if (isEphemeralReset) {
-                st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Ephemeral session reset requested", "已请求重置临时创意会话"), 2_500L);
+                st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Ephemeral session reset requested"), 2_500L);
             } else {
                 String effWire = o.has("mode") ? o.get("mode").getAsString() : "CHAT";
                 String label = "HARNESS".equals(effWire) ? " Harness "
                         : ("AGENT".equals(effWire) ? " Agent " : " Chat ");
-                st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Requested new ", "已请求新建") + label + net.liuhui.ai.hud.HudI18n.t("Chat", "对话"), 2_500L);
+                st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Requested new ") + label + net.liuhui.ai.hud.HudI18n.t("Chat"), 2_500L);
             }
         } else {
-            st.setStatusNotice(st.getUnsupportedReasonLabel(1) + (isEphemeralReset ? net.liuhui.ai.hud.HudI18n.t("; cannot reset ephemeral session", "，无法重置临时创意会话") : net.liuhui.ai.hud.HudI18n.t("; cannot start new chat", "，无法新建对话")),
+            st.setStatusNotice(st.getUnsupportedReasonLabel(1) + (isEphemeralReset ? net.liuhui.ai.hud.HudI18n.t("; cannot reset ephemeral session") : net.liuhui.ai.hud.HudI18n.t("; cannot start new chat")),
                     HarnessHudState.STATUS_NOTICE_DURATION_MS);
         }
         return sent;
@@ -1218,7 +1228,7 @@ public final class HarnessNetworking {
         HarnessHudState st = HarnessHudState.get();
         if (sessionId == null || sessionId.isBlank()) return false;
         if (!st.supportsV14()) {
-            st.setStatusNotice(st.getUnsupportedReasonLabel(4) + net.liuhui.ai.hud.HudI18n.t("; pinning sessions unsupported", "，不支持置顶会话"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(st.getUnsupportedReasonLabel(4) + net.liuhui.ai.hud.HudI18n.t("; pinning sessions unsupported"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
             return false;
         }
         String sid = sessionId.trim();
@@ -1229,7 +1239,7 @@ public final class HarnessNetworking {
         boolean sent = send(o);
         if (sent) {
             st.applyLocalPinSession(sid, pinned);
-            st.setStatusNotice(pinned ? net.liuhui.ai.hud.HudI18n.t("Session pinned", "已置顶该会话") : net.liuhui.ai.hud.HudI18n.t("Session unpinned", "已取消置顶"), 2_000L);
+            st.setStatusNotice(pinned ? net.liuhui.ai.hud.HudI18n.t("Session pinned") : net.liuhui.ai.hud.HudI18n.t("Session unpinned"), 2_000L);
         }
         return sent;
     }
@@ -1238,7 +1248,7 @@ public final class HarnessNetworking {
         HarnessHudState st = HarnessHudState.get();
         if (sessionId == null || sessionId.isBlank() || title == null || title.isBlank()) return false;
         if (!st.supportsV14()) {
-            st.setStatusNotice(st.getUnsupportedReasonLabel(4) + net.liuhui.ai.hud.HudI18n.t("; renaming sessions unsupported", "，不支持重命名会话"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(st.getUnsupportedReasonLabel(4) + net.liuhui.ai.hud.HudI18n.t("; renaming sessions unsupported"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
             return false;
         }
         String sid = sessionId.trim();
@@ -1250,7 +1260,7 @@ public final class HarnessNetworking {
         boolean sent = send(o);
         if (sent) {
             st.applyLocalRenameSession(sid, safeTitle);
-            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Session renamed", "已重命名会话"), 2_000L);
+            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Session renamed"), 2_000L);
         }
         return sent;
     }
@@ -1259,7 +1269,7 @@ public final class HarnessNetworking {
         HarnessHudState st = HarnessHudState.get();
         if (sessionId == null || sessionId.isBlank()) return false;
         if (!st.supportsV14()) {
-            st.setStatusNotice(st.getUnsupportedReasonLabel(4) + net.liuhui.ai.hud.HudI18n.t("; clearing session unsupported", "，不支持清空会话"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(st.getUnsupportedReasonLabel(4) + net.liuhui.ai.hud.HudI18n.t("; clearing session unsupported"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
             return false;
         }
         String sid = sessionId.trim();
@@ -1268,7 +1278,7 @@ public final class HarnessNetworking {
         o.addProperty("sessionId", sid);
         boolean sent = send(o);
         if (sent) {
-            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Clear requested; awaiting server...", "已请求清空会话，等待服务端确认..."), 2_500L);
+            st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Clear requested; awaiting server..."), 2_500L);
         }
         return sent;
     }
@@ -1277,7 +1287,7 @@ public final class HarnessNetworking {
         if (sessionId == null || sessionId.isBlank()) return false;
         HarnessHudState st = HarnessHudState.get();
         if (!st.supportsV12()) {
-            st.setStatusNotice(st.getUnsupportedReasonLabel(2) + net.liuhui.ai.hud.HudI18n.t("; deleting sessions unsupported", "，不支持删除会话"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(st.getUnsupportedReasonLabel(2) + net.liuhui.ai.hud.HudI18n.t("; deleting sessions unsupported"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
             return false;
         }
         String sid = sessionId.trim();
@@ -1295,7 +1305,7 @@ public final class HarnessNetworking {
         if (personaId == null || personaId.isBlank()) return false;
         HarnessHudState st = HarnessHudState.get();
         if (!st.supportsV12()) {
-            st.setStatusNotice(st.getUnsupportedReasonLabel(2) + net.liuhui.ai.hud.HudI18n.t("; deleting custom persona unsupported", "，不支持删除自定义风格"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(st.getUnsupportedReasonLabel(2) + net.liuhui.ai.hud.HudI18n.t("; deleting custom persona unsupported"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
             return false;
         }
         JsonObject o = new JsonObject();
@@ -1315,7 +1325,7 @@ public final class HarnessNetworking {
     public static boolean sendSetAutoFallback(boolean enabled) {
         HarnessHudState st = HarnessHudState.get();
         if (!st.supportsV12()) {
-            st.setStatusNotice(st.getUnsupportedReasonLabel(2) + net.liuhui.ai.hud.HudI18n.t("; auto-fallback unsupported", "，不支持遇阻自动切换"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+            st.setStatusNotice(st.getUnsupportedReasonLabel(2) + net.liuhui.ai.hud.HudI18n.t("; auto-fallback unsupported"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
             return false;
         }
         JsonObject o = new JsonObject();
@@ -1337,7 +1347,7 @@ public final class HarnessNetworking {
         o.addProperty("name", name.trim());
         o.addProperty("style", style.trim());
         if (!send(o)) {
-            HarnessHudState.get().applyErrorCard("UNSENT", net.liuhui.ai.hud.HudI18n.t("Failed to create persona: disconnected.", "创建自定义风格失败：通道尚未连接。"), 0L);
+            HarnessHudState.get().applyErrorCard("UNSENT", net.liuhui.ai.hud.HudI18n.t("Failed to create persona: disconnected."), 0L);
             return false;
         }
         return true;

@@ -310,7 +310,7 @@ public final class ImGuiNativeProbeTest {
             assertEq("$700", spans.get(1).text(), "V5.3: span 1 bold strips **");
             assertEq(4, spans.get(3).style(), "V5.4: span 3 backticked /money upgraded to clickable command style 4");
             assertEq("/money", spans.get(3).text(), "V5.3: span 3 code strips backticks");
-            var v54Spans = AiImGuiStudio.parseInlineMarkdown("访问 [2D地图](https://example.com/map) 或 `config.yml` 或输入 /warp CityHall，忽略 [坏链接](javascript:alert(1))");
+            var v54Spans = AiImGuiStudio.parseInlineMarkdown("访问 [2D地图](https://example.com/map) 或 `config.yml` 或输入 /warp 故宫，忽略 [坏链接](javascript:alert(1))");
             assertTrue(v54Spans.stream().anyMatch(sp -> sp.style() == 3 && "2D地图".equals(sp.text()) && "https://example.com/map".equals(sp.target())),
                     "V5.4: markdown https hyperlink parsed as style 3");
             assertTrue(v54Spans.stream().anyMatch(sp -> sp.style() == 2 && "config.yml".equals(sp.text())),
@@ -346,8 +346,8 @@ public final class ImGuiNativeProbeTest {
             // V5.3 OverviewData profile fields backward compatibility + new values
             var profOv = new net.liuhui.ai.hud.HarnessHudState.OverviewData(
                     "主世界", "17:20", 12, 2, "s1", "测试", 3, 88.0, 500, 128000, 32000, false, 0, 1,
-                    "AlexBuilder", "$700", "admin", "管理员", "world");
-            assertEq("AlexBuilder", profOv.playerName(), "V5.3: OverviewData playerName");
+                    "TestPlayer", "$700", "admin", "管理员", "world");
+            assertEq("TestPlayer", profOv.playerName(), "V5.3: OverviewData playerName");
             assertEq("$700", profOv.balanceText(), "V5.3: OverviewData balanceText");
             assertEq("admin", profOv.lpGroupName(), "V5.3: OverviewData lpGroupName");
             assertEq("管理员", profOv.lpGroupDisplay(), "V5.3: OverviewData lpGroupDisplay");
@@ -620,6 +620,31 @@ public final class ImGuiNativeProbeTest {
             assertTrue(renderedNvidia == 9, "V5.7.4 JNI model picker live search filtered to 9 NVIDIA NIM models (got " + renderedNvidia + ")");
             net.liuhui.ai.hud.HudI18n.resetForTest();
             System.out.println("  V574_OP_59MODEL_PICKER_SCROLL_OK: 59 models across 6 providers + live search rendered cleanly (0 IM_ASSERT)");
+
+            // V5.7.5 Real-JNI Centered-Column Wrap-Overflow Regression Gate (ZERO right-edge clipping!)
+            float probeWinX = 100.0f;
+            float probeWinW = 1600.0f;
+            float probeSidePad = 400.0f;
+            float probeContentW = 760.0f;
+            String longPlainReply = "### Internet Access and FastAsyncWorldEdit Basics\n"
+                    + "No, I cannot connect to the internet or browse external websites directly from inside Minecraft, "
+                    + "but I can still teach you FastAsyncWorldEdit commands, brush setup, clipboard transforms, and mask syntax right here in your centered chat column without overflowing past the Thought card right edge.\n"
+                    + "- Use **//wand** to select two corners and run `//set stone` to fill the region safely without overflowing.\n"
+                    + "Mixed rich line with **bold emphasis across multiple words**, inline `//replace minecraft:stone minecraft:polished_deepslate`, link https://docs.example.com/fawe/brushes/advanced-mask-guide and clickable command /chunkhelm kb scan --overwrite that must wrap strictly inside contentW.\n"
+                    + "[Notice] Plain text lines, headings, bullets, and banners must all wrap cleanly within contentW.";
+            io.setDisplaySize(1920.0f, 1080.0f);
+            ImGui.newFrame();
+            ImGui.pushFont(bake.fontBody(), (float) bake.bodyPx());
+            float maxRightX = AiImGuiStudio.renderMarkdownWrapProbe(
+                    longPlainReply, probeWinX, probeWinW, probeSidePad, probeContentW);
+            ImGui.popFont();
+            ImGui.render();
+            float allowedMaxX = probeWinX + probeSidePad + probeContentW + 2.0f;
+            assertTrue(maxRightX > probeWinX + probeSidePad + 100.0f && maxRightX <= allowedMaxX,
+                    "V5.7.5 WRAP GATE: centered-column markdown text MUST NOT overflow right edge! maxRightX="
+                            + maxRightX + ", allowedMaxX=" + allowedMaxX);
+            System.out.println("  V575_WRAP_ALIGN_OK: maxRightX=" + String.format(java.util.Locale.US, "%.1f", maxRightX)
+                    + " <= allowed=" + String.format(java.util.Locale.US, "%.1f", allowedMaxX) + " (0 overflow!)");
 
             System.out.println("ALL NATIVE IMGUI JNI PROBE TESTS PASSED (" + passed + " assertions, 0 failures)!");
         } finally {

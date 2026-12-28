@@ -52,6 +52,7 @@ public final class LiuhuiAiHudClient implements ClientModInitializer {
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(() -> {
             boolean keepOpen = client.field_1755 instanceof HarnessDrawerScreen;
+            HudI18n.clearServerForcedLang();
             HarnessHudState.get().resetOnDisconnect();
             AiImGuiCards.resetTaskFormBuffers();
             AiImGuiStudio.resetComposerState();
@@ -62,6 +63,7 @@ public final class LiuhuiAiHudClient implements ClientModInitializer {
         }));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
                 client.execute(() -> {
+                    HudI18n.clearServerForcedLang();
                     AiImGuiRuntime.get().clearInputKeys();
                     AiImGuiCards.resetTaskFormBuffers();
                     AiImGuiStudio.resetComposerState();
@@ -77,6 +79,20 @@ public final class LiuhuiAiHudClient implements ClientModInitializer {
             if (st.isConnected()) {
                 st.getThinkingSliderSync().tickPendingTailSend(
                         tickNow, HarnessNetworking::sendSetModelThinking);
+            }
+            // V5.7.5: Rising-edge Ctrl+P toggle/unpin for Pinned Mini-HUD when drawer is CLOSED
+            if (client.field_1755 == null && client.field_1724 != null && client.method_22683() != null) {
+                long winHandle = client.method_22683().method_4490();
+                if (winHandle != 0L) {
+                    boolean ctrlDown = GLFW.glfwGetKey(winHandle, GLFW.GLFW_KEY_LEFT_CONTROL) == GLFW.GLFW_PRESS
+                            || GLFW.glfwGetKey(winHandle, GLFW.GLFW_KEY_RIGHT_CONTROL) == GLFW.GLFW_PRESS;
+                    boolean pDown = GLFW.glfwGetKey(winHandle, GLFW.GLFW_KEY_P) == GLFW.GLFW_PRESS;
+                    if (st.handleClosedHudCtrlP(ctrlDown, pDown)) {
+                        savePreferences();
+                    }
+                }
+            } else {
+                st.resetClosedHudCtrlPLatch();
             }
             while (keyOpenDrawer.method_1436()) {
                 if (client.field_1755 instanceof HarnessDrawerScreen) {
@@ -177,9 +193,9 @@ public final class LiuhuiAiHudClient implements ClientModInitializer {
                 CodexChromeRenderer.drawBorderedBox(ctx, tx, ty, tw, th, bg, border);
                 ctx.method_25294(tx, ty, tx + 3, ty + th, accent);
 
-                String hint = HudI18n.t("Press " + keyName, "按 " + keyName + " 查看");
+                String hint = HudI18n.tf("Press %s", keyName);
                 int hintW = tr.method_1727(hint);
-                String title = HudFeedAndComposerRenderer.trim(tr, "✦ " + HudI18n.t("Agent", "代理") + " · " + toast.title(), tw - hintW - 22);
+                String title = HudFeedAndComposerRenderer.trim(tr, "✦ " + HudI18n.t("Agent") + " · " + toast.title(), tw - hintW - 22);
                 ctx.method_25303(tr, title, tx + 9, ty + 7, txtCol);
                 ctx.method_25303(tr, hint, tx + tw - hintW - 8, ty + 7, accent);
 
@@ -194,13 +210,13 @@ public final class LiuhuiAiHudClient implements ClientModInitializer {
         int dotCol = CodexChromeRenderer.COL_BLUE;
         if (st.isBusy()) {
             double secs = st.getLiveElapsedMs(now) / 1000.0;
-            label = String.format(java.util.Locale.US, HudI18n.t("[%s] Thinking %.1fs", "[%s] 思考中 %.1fs"), keyName, secs);
+            label = String.format(java.util.Locale.US, HudI18n.t("[%s] Thinking %.1fs"), keyName, secs);
             dotCol = CodexChromeRenderer.COL_HARNESS_ACCENT;
         } else if (st.getAgentUnreadCount() > 0) {
-            label = "[" + keyName + "] ✦ " + st.getAgentUnreadCount() + HudI18n.t(" alerts", " 条提醒");
+            label = "[" + keyName + "] ✦ " + st.getAgentUnreadCount() + HudI18n.t(" alerts");
             dotCol = CodexChromeRenderer.COL_AGENT_ACCENT;
         } else {
-            label = "[" + keyName + "] " + st.getUnreadCount() + HudI18n.t(" new", " 条新回复");
+            label = "[" + keyName + "] " + st.getUnreadCount() + HudI18n.t(" new");
         }
         int pw = tr.method_1727(label) + 22;
         int px = sw - pw - 10;

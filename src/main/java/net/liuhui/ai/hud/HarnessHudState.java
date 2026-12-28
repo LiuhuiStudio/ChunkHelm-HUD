@@ -17,31 +17,28 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class HarnessHudState {
 
     public enum RightRailTab {
-        OVERVIEW("Overview", "概览"),
-        SIDE_CHAT("Side Chat", "侧边聊天"),
-        TOOLS("Tools", "功能");
+        OVERVIEW("Overview"),
+        SIDE_CHAT("Side Chat"),
+        TOOLS("Tools");
 
         private final String en;
-        private final String zh;
-        RightRailTab(String en, String zh) { this.en = en; this.zh = zh; }
-        public String label() { return HudI18n.t(en, zh); }
+        RightRailTab(String en) { this.en = en; }
+        public String label() { return HudI18n.t(en); }
     }
 
     public enum UiMode {
-        AGENT("Personal Agent", "私人代理", "AGENT"),
-        CHAT("Chat", "对话", "CHAT"),
-        HARNESS("Ops Harness", "工程台", "HARNESS"),
-        EPHEMERAL("Ephemeral", "无痕会话", "EPHEMERAL");
+        AGENT("Personal Agent", "AGENT"),
+        CHAT("Chat", "CHAT"),
+        HARNESS("Ops Harness", "HARNESS"),
+        EPHEMERAL("Ephemeral", "EPHEMERAL");
 
         private final String en;
-        private final String zh;
         private final String wire;
-        UiMode(String en, String zh, String wire) {
+        UiMode(String en, String wire) {
             this.en = en;
-            this.zh = zh;
             this.wire = wire;
         }
-        public String label() { return HudI18n.t(en, zh); }
+        public String label() { return HudI18n.modeLabel(this); }
         public String wire() { return wire; }
 
         public static UiMode fromWire(String raw) {
@@ -56,14 +53,13 @@ public final class HarnessHudState {
     }
 
     public enum AgentDrawerTab {
-        OVERVIEW("Overview", "概览"),
-        TASKS("Tasks", "预定任务"),
-        CREATE("New Task", "新建任务");
+        OVERVIEW("Overview"),
+        TASKS("Tasks"),
+        CREATE("New Task");
 
         private final String en;
-        private final String zh;
-        AgentDrawerTab(String en, String zh) { this.en = en; this.zh = zh; }
-        public String label() { return HudI18n.t(en, zh); }
+        AgentDrawerTab(String en) { this.en = en; }
+        public String label() { return HudI18n.t(en); }
     }
 
     public enum PopoverMode {
@@ -113,7 +109,7 @@ public final class HarnessHudState {
         }
     }
 
-    public static final String MOD_VERSION = "5.7.4";
+    public static final String MOD_VERSION = "5.7.5";
     public static final int PROTOCOL_MINOR = 5;
     public static final String DEFAULT_SESSION_BUCKET = "_default";
     public static final int MAX_QUESTION_CODEPOINTS = 360;
@@ -257,24 +253,24 @@ public final class HarnessHudState {
         }
 
         public String formatCountdown(long nowMs) {
-            if (!enabled) return HudI18n.t("Paused", "已暂停");
-            if (isWatchdog()) return String.format(Locale.US, HudI18n.t("TPS < %.1f for %ds", "TPS < %.1f 持续 %ds"), threshold, sustainSec);
-            if ("ON_LOGIN".equals(triggerType)) return HudI18n.t("On next login", "下次上线触发");
+            if (!enabled) return HudI18n.t("Paused");
+            if (isWatchdog()) return String.format(Locale.US, HudI18n.t("TPS < %.1f for %ds"), threshold, sustainSec);
+            if ("ON_LOGIN".equals(triggerType)) return HudI18n.t("On next login");
             long rem = computeRemainingSec(nowMs);
-            if (rem <= 0L) return HudI18n.t("Due now", "即将触发");
-            if (rem < 60L) return HudI18n.t("in " + rem + "s", rem + "秒后");
+            if (rem <= 0L) return HudI18n.t("Due now");
+            if (rem < 60L) return HudI18n.tf("in %ds", rem);
             if (rem < 3600L) {
                 long m = rem / 60L;
                 long s = rem % 60L;
                 return s > 0 && m < 5
-                        ? HudI18n.t("in " + m + "m " + s + "s", m + "分" + s + "秒后")
-                        : HudI18n.t("in " + m + "m", m + "分钟后");
+                        ? HudI18n.tf("in %dm %ds", m, s)
+                        : HudI18n.tf("in %dm", m);
             }
             long h = rem / 3600L;
             long m = (rem % 3600L) / 60L;
             return m > 0
-                    ? HudI18n.t("in " + h + "h " + m + "m", h + "小时" + m + "分后")
-                    : HudI18n.t("in " + h + "h", h + "小时后");
+                    ? HudI18n.tf("in %dh %dm", h, m)
+                    : HudI18n.tf("in %dh", h);
         }
     }
 
@@ -533,7 +529,7 @@ public final class HarnessHudState {
         }
 
         public static final OverviewData EMPTY = new OverviewData(
-                "未知世界", "--:--", 0, 0, "", "", 3, -1.0, 0, 128_000, 128_000, true, 0, 0, "", "", "", "", ""
+                "Unknown World", "--:--", 0, 0, "", "", 3, -1.0, 0, 128_000, 128_000, true, 0, 0, "", "", "", "", ""
         );
     }
 
@@ -587,7 +583,7 @@ public final class HarnessHudState {
             targetMode = (targetMode == null || targetMode.isBlank()) ? "AGENT" : UiMode.fromWire(targetMode).wire();
             title = title == null ? "" : stripVariationSelectors(title.trim());
             summary = summary == null ? "" : stripVariationSelectors(summary.trim());
-            actionLabel = (actionLabel == null || actionLabel.isBlank()) ? HudI18n.t("Approve handoff", "批准转交") : stripVariationSelectors(actionLabel.trim());
+            actionLabel = (actionLabel == null || actionLabel.isBlank()) ? HudI18n.t("Approve handoff") : stripVariationSelectors(actionLabel.trim());
             version = Math.max(1, version);
             handoffKind = handoffKind == null ? "" : handoffKind.trim();
             displayedFields = displayedFields == null ? List.of() : List.copyOf(displayedFields);
@@ -648,7 +644,7 @@ public final class HarnessHudState {
         public TelemetrySnapshot {
             msptHistory = msptHistory == null ? List.of() : List.copyOf(msptHistory);
             world = world == null ? "" : world.trim();
-            plotOrRes = (plotOrRes == null || plotOrRes.isBlank()) ? "无保护区" : plotOrRes.trim();
+            plotOrRes = (plotOrRes == null || plotOrRes.isBlank()) ? "Unclaimed" : plotOrRes.trim();
             selectionSummary = selectionSummary == null ? "" : selectionSummary.trim();
             origin = origin == null ? "" : origin.trim();
         }
@@ -661,7 +657,7 @@ public final class HarnessHudState {
         }
 
         public static final TelemetrySnapshot EMPTY = new TelemetrySnapshot(
-                0L, -1.0, -1.0, -1.0, -1.0, List.of(), "", 0, 0, "无保护区", 0, "", 0, 0, ""
+                0L, -1.0, -1.0, -1.0, -1.0, List.of(), "", 0, 0, "Unclaimed", 0, "", 0, 0, ""
         );
     }
 
@@ -877,7 +873,7 @@ public final class HarnessHudState {
     public static final int MAX_INPUT_CHARS = MAX_QUESTION_CODEPOINTS;
     public static final float TYPEWRITER_CHARS_PER_SEC = 95.0f;
     public static final List<String> THINKING_STOPS = List.of("low", "medium", "high", "xhigh");
-    public static final List<String> THINKING_LABELS_CN = List.of("低", "中", "高", "极高");
+    public static final List<String> THINKING_LABELS_CN = HudI18nBundles.compatList("thinking.labels_zh");
     public static final List<String> THINKING_LABELS_EN = List.of("Low", "Medium", "High", "XHigh");
     public static final float[] FONT_SCALE_STEPS = {0.75f, 1.00f, 1.25f, 1.50f, 1.75f};
     public static final Set<String> KNOWN_AVATAR_IDS = Set.of(
@@ -1048,7 +1044,7 @@ public final class HarnessHudState {
     private volatile AgentDrawerTab agentDrawerTab = AgentDrawerTab.OVERVIEW;
     private volatile RightRailTab rightRailTab = RightRailTab.OVERVIEW;
     private volatile PopoverMode popoverMode = PopoverMode.NONE;
-    private volatile boolean approvalMode = true; // true = "帮我批准", false = "只读问答"
+    private volatile boolean approvalMode = true; // true = "", false = ""
     private volatile float uiScale = HudPreferencesStore.DEFAULT_UI_SCALE;
     private volatile boolean useImGui = true;
 
@@ -1202,8 +1198,9 @@ public final class HarnessHudState {
     public static String normalizeProviderGroup(String raw) {
         if (raw == null || raw.isBlank()) return "Other";
         String n = raw.trim().toLowerCase(Locale.ROOT);
+        if (HudI18nBundles.compatList("thinking.auto_aliases").contains(raw.trim())) return "Auto";
         return switch (n) {
-            case "auto", "自动" -> "Auto";
+            case "auto" -> "Auto";
             case "gemini", "google" -> "Gemini";
             case "cloudflare", "cf" -> "Cloudflare";
             case "milionseek", "millionseek" -> "MilionSeek";
@@ -1257,12 +1254,12 @@ public final class HarnessHudState {
 
     public static int thinkingToStopIndex(String level) {
         if (level == null) return 0;
-        return switch (level.trim().toLowerCase(Locale.ROOT)) {
-            case "medium", "med", "中" -> 1;
-            case "high", "高" -> 2;
-            case "xhigh", "max", "极高", "超高" -> 3;
-            default -> 0;
-        };
+        String trim = level.trim();
+        String low = trim.toLowerCase(Locale.ROOT);
+        if ("medium".equals(low) || "med".equals(low) || HudI18nBundles.compatList("thinking.medium_aliases").contains(trim)) return 1;
+        if ("high".equals(low) || HudI18nBundles.compatList("thinking.high_aliases").contains(trim)) return 2;
+        if ("xhigh".equals(low) || "max".equals(low) || HudI18nBundles.compatList("thinking.xhigh_aliases").contains(trim)) return 3;
+        return 0;
     }
 
     public static String stopIndexToThinking(int idx) {
@@ -1279,6 +1276,7 @@ public final class HarnessHudState {
     }
 
     public synchronized void resetOnDisconnect() {
+        HudI18n.clearServerForcedLang();
         connected = false;
         busy = false;
         drawerOpen = false;
@@ -1326,9 +1324,9 @@ public final class HarnessHudState {
         thinkingSliderSync.reset();
         popoverMode = PopoverMode.NONE;
         activePersonaId = "default";
-        activePersonaBadge = HudI18n.t("✦ ChunkHelm", "✦ ChunkHelm 助手");
-        modelBadge = HudI18n.t("Auto · Low", "自动 · 低");
-        roleBadge = HudI18n.t("Player", "玩家");
+        activePersonaBadge = HudI18n.t("✦ ChunkHelm");
+        modelBadge = HudI18n.t("Auto · Low");
+        roleBadge = HudI18n.t("Player");
         selectedModel = "auto";
         selectedThinking = "low";
         preOptimisticModel = "auto";
@@ -1374,7 +1372,7 @@ public final class HarnessHudState {
         modeActiveSessionIds.clear();
         modeSessions.clear();
         sessionModeMap.clear();
-        agentName = HudI18n.t("ChunkHelm Agent", "ChunkHelm 驻守代理");
+        agentName = HudI18n.t("ChunkHelm Agent");
         agentConnected = false;
         agentUnreadCount = 0;
         agentTaskCount = 0;
@@ -1969,9 +1967,30 @@ public final class HarnessHudState {
     public synchronized void setLastLookingAt(LookingAtInfo info) {
         this.lastLookingAt = info == null ? new LookingAtInfo(0, 64, 0, "") : info;
     }
+    private volatile boolean ctrlPWasDown = false;
     public boolean isPinnedMiniHud() { return pinnedMiniHud; }
     public synchronized void setPinnedMiniHud(boolean pinned) { this.pinnedMiniHud = pinned; }
     public synchronized void togglePinnedMiniHud() { this.pinnedMiniHud = !this.pinnedMiniHud; }
+    /** V5.7.5: Rising-edge Ctrl+P toggle/unpin handler when HUD drawer is closed (prevents hold flicker). */
+    public synchronized boolean handleClosedHudCtrlP(boolean ctrlDown, boolean pDown) {
+        boolean pressedNow = ctrlDown && pDown;
+        boolean rising = pressedNow && !this.ctrlPWasDown;
+        this.ctrlPWasDown = pressedNow;
+        if (rising) {
+            togglePinnedMiniHud();
+            setStatusNotice(this.pinnedMiniHud
+                    ? HudI18n.t("Mini monitor pinned (visible when HUD is closed)")
+                    : HudI18n.t("Mini monitor unpinned"), 2_500L);
+        }
+        return rising;
+    }
+    public synchronized void resetClosedHudCtrlPLatch() {
+        this.ctrlPWasDown = false;
+    }
+    /** V5.7.5: Pinned mini-HUD MUST be hidden when F1 hide-HUD is active or when drawer is open. */
+    public boolean shouldRenderPinnedMiniHud(boolean hudHidden) {
+        return !hudHidden && !this.drawerOpen && this.pinnedMiniHud;
+    }
     public boolean isCommandPaletteOpen() { return commandPaletteOpen; }
     public synchronized void setCommandPaletteOpen(boolean open) { this.commandPaletteOpen = open; }
     public synchronized void toggleCommandPaletteOpen() { this.commandPaletteOpen = !this.commandPaletteOpen; }
@@ -2240,10 +2259,9 @@ public final class HarnessHudState {
     /** HUD P1-14: Honest message distinguishing disconnected state vs legacy server version. */
     public String getUnsupportedReasonLabel(int requiredMinor) {
         if (!this.connected) {
-            return HudI18n.t("Not connected to server", "未连接服务器");
+            return HudI18n.t("Not connected to server");
         }
-        return HudI18n.t("Older server (v1." + this.serverProtocolMinor + "), requires v1." + requiredMinor + "+",
-                "旧版服务端 (v1." + this.serverProtocolMinor + ")，需 v1." + requiredMinor + "+");
+        return HudI18n.tf("Older server (v1.%d), requires v1.%d+", this.serverProtocolMinor, requiredMinor);
     }
     public int getMaxQuestionCodepoints() { return maxQuestionCodepoints; }
     public boolean isAvailableModelsAuthoritative() { return availableModelsAuthoritative; }
@@ -2571,7 +2589,7 @@ public final class HarnessHudState {
         submittedPlanDecisions.remove(turnId);
     }
 
-    /** H-G: Left-rail "+ 新聊天" triggers NEW_CHAT directly for the active persona. */
+    /** H-G: Left-rail "+ " triggers NEW_CHAT directly for the active persona. */
     public static boolean triggerNewChat(HarnessHudState st, java.util.function.Predicate<String> sender) {
         if (st == null || sender == null) return false;
         return sender.test(st.getActivePersonaId());
@@ -2595,13 +2613,13 @@ public final class HarnessHudState {
             this.activeRequestPrefVersion = -1L;
             clearStreamingState();
             clearPendingOptimistic();
-            setStatusNotice(HudI18n.t("Started new chat; previous request cancelled", "已开启新聊天，上一请求已取消"), STATUS_NOTICE_DURATION_MS);
+            setStatusNotice(HudI18n.t("Started new chat; previous request cancelled"), STATUS_NOTICE_DURATION_MS);
         }
     }
 
     public synchronized void onLocalCancelRequested() {
         if (this.busy) {
-            setStatusNotice(HudI18n.t("Stop request sent", "已发送停止请求"), 2_500L);
+            setStatusNotice(HudI18n.t("Stop request sent"), 2_500L);
         }
     }
 
@@ -2624,7 +2642,7 @@ public final class HarnessHudState {
             this.busySessionId = "";
             this.activeRequestPrefVersion = -1L;
             clearPendingOptimistic();
-            setStatusNotice(HudI18n.t("Session deleted; active request cancelled", "会话已删除，关联请求已取消"), STATUS_NOTICE_DURATION_MS);
+            setStatusNotice(HudI18n.t("Session deleted; active request cancelled"), STATUS_NOTICE_DURATION_MS);
         }
     }
 
@@ -3434,7 +3452,7 @@ public final class HarnessHudState {
         String mLabel = getSelectedModelDisplayLabel();
         this.modelBadge = isThinkingAdjustable()
                 ? (mLabel + " · " + HudI18n.thinkingLabel(this.selectedThinking))
-                : (mLabel + " · " + HudI18n.t("Fixed", "固定"));
+                : (mLabel + " · " + HudI18n.t("Fixed"));
     }
 
     public static String formatTokPerSec(double tps) {
@@ -3479,7 +3497,7 @@ public final class HarnessHudState {
         }
         if (sel == null || sel.isBlank() || "auto".equalsIgnoreCase(sel)) {
             int dot = this.modelBadge.indexOf('·');
-            return dot > 0 ? this.modelBadge.substring(0, dot).trim() : HudI18n.t("Auto", "自动");
+            return dot > 0 ? this.modelBadge.substring(0, dot).trim() : HudI18n.t("Auto");
         }
         return sel;
     }
@@ -3498,7 +3516,7 @@ public final class HarnessHudState {
         this.pendingSwitchPersonaId = item.id() == null ? "" : item.id().trim();
         this.pendingSwitchPersonaBadge = item.shortBadge();
         this.pendingSwitchPersonaGreeting = item.greeting() == null ? "" : item.greeting().trim();
-        setStatusNotice(HudI18n.t("Switching to " + item.shortBadge() + "...", "正在切换至 " + item.shortBadge() + "..."), 2_500L);
+        setStatusNotice(HudI18n.tf("Switching to %s...", item.shortBadge()), 2_500L);
     }
 
     public synchronized void applyStage(String phase, float progress, long elapsedMs) {
@@ -3585,7 +3603,7 @@ public final class HarnessHudState {
             this.busyStartedAtMs = Math.max(1L, nowMs - Math.max(0L, elapsedMs));
         }
         this.busy = true;
-        this.stageText = phase == null ? HudI18n.t("Thinking...", "思考中...") : phase;
+        this.stageText = phase == null ? HudI18n.t("Thinking...") : phase;
         this.stageProgress = Math.max(0.0f, Math.min(1.0f, progress));
         this.stageElapsedMs = Math.max(0L, elapsedMs);
         if (step != null && (!step.stepId().isEmpty() || !step.label().isEmpty())) {
@@ -3653,8 +3671,8 @@ public final class HarnessHudState {
         this.activeRequestPrefVersion = this.modelPrefVersion;
         this.busySessionId = safeSid.isEmpty() ? (DEFAULT_SESSION_BUCKET.equals(key) ? "" : key) : safeSid;
         this.stageText = this.uiMode == UiMode.CHAT
-                ? HudI18n.t("Thinking...", "正在回复...")
-                : HudI18n.t("Sent, waiting for tools & model...", "已发送，等待工具与模型响应...");
+                ? HudI18n.t("Thinking...")
+                : HudI18n.t("Sent, waiting for tools & model...");
         this.stageProgress = 0.1f;
         this.stageElapsedMs = 0L;
         this.activeSteps.clear();
@@ -3688,7 +3706,7 @@ public final class HarnessHudState {
                 && (nowMs - this.pendingAgentTaskCreateAtMs) >= OPTIMISTIC_ADMISSION_TIMEOUT_MS) {
             this.pendingAgentTaskCreate = false;
             this.pendingAgentTaskCreateAtMs = 0L;
-            setStatusNoticeAt(HudI18n.t("Task save timed out; please retry", "任务保存未收到服务端确认，请稍后重试"), nowMs, STATUS_NOTICE_DURATION_MS);
+            setStatusNoticeAt(HudI18n.t("Task save timed out; please retry"), nowMs, STATUS_NOTICE_DURATION_MS);
             timedOutTask = true;
         }
         if (!this.optimisticInFlight || this.activeRequestId > 0L) {
@@ -3709,7 +3727,7 @@ public final class HarnessHudState {
         this.busySessionId = "";
         this.activeRequestPrefVersion = -1L;
         clearPendingOptimistic();
-        setStatusNoticeAt(HudI18n.t("No server receipt; unlocked for retry", "请求未收到服务端受理回执，已自动解锁（可重试）"), nowMs, STATUS_NOTICE_DURATION_MS);
+        setStatusNoticeAt(HudI18n.t("No server receipt; unlocked for retry"), nowMs, STATUS_NOTICE_DURATION_MS);
         return true;
     }
 
@@ -4294,13 +4312,16 @@ public final class HarnessHudState {
             }
             // HUD P0-8: Unlock plan approval buttons if server rejected plan action
             String upperCode = code == null ? "" : code.trim().toUpperCase(Locale.ROOT);
-            if (upperCode.contains("PLAN") || (message != null && message.contains("计划"))) {
+            String planKw = HudI18nBundles.compat("error.plan_kw", "plan");
+            String handoffKw = HudI18nBundles.compat("error.handoff_kw", "handoff");
+            String undoKw = HudI18nBundles.compat("error.undo_kw", "undo");
+            if (upperCode.contains("PLAN") || (message != null && message.contains(planKw))) {
                 this.submittedPlanDecisions.clear();
             }
-            if (upperCode.contains("HANDOFF") || (message != null && message.contains("转交"))) {
+            if (upperCode.contains("HANDOFF") || (message != null && message.contains(handoffKw))) {
                 this.submittedHandoffDecisions.clear();
             }
-            if (upperCode.contains("UNDO") || (message != null && message.contains("回滚"))) {
+            if (upperCode.contains("UNDO") || (message != null && message.contains(undoKw))) {
                 this.pendingUndoTokens.clear();
             }
             // V5.7.4 P1: Revert optimistic model/thinking switch ONLY when the server explicitly rejects it.
@@ -4317,7 +4338,7 @@ public final class HarnessHudState {
                 rebuildLocalModelBadge();
             }
             String notice = (message == null || message.isBlank())
-                    ? (HudI18n.t("Action failed (", "操作失败 (") + (code == null || code.isBlank() ? "ERROR" : code.trim()) + ")")
+                    ? (HudI18n.t("Action failed (") + (code == null || code.isBlank() ? "ERROR" : code.trim()) + ")")
                     : message.trim();
             setStatusNotice(notice, STATUS_NOTICE_DURATION_MS);
             return;
@@ -4374,7 +4395,7 @@ public final class HarnessHudState {
         }
         if (isCancelled) {
             if (!isStaleOlderRequest) {
-                String notice = (message == null || message.isBlank()) ? HudI18n.t("Request cancelled", "已取消当前请求") : message.trim();
+                String notice = (message == null || message.isBlank()) ? HudI18n.t("Request cancelled") : message.trim();
                 setStatusNotice(notice, STATUS_NOTICE_DURATION_MS);
             }
             return;
@@ -4390,12 +4411,12 @@ public final class HarnessHudState {
             this.scrollOffset = 0;
         }
         if (!this.drawerOpen) this.unreadCount++;
-        String text = (message == null || message.isBlank()) ? HudI18n.t("✖ Request error (" + code + ")", "✖ 请求异常 (" + code + ")") : message;
+        String text = (message == null || message.isBlank()) ? HudI18n.tf("✖ Request error (%s)", code) : message;
         String entrySid = DEFAULT_SESSION_BUCKET.equals(targetKey) ? "" : targetKey;
         String errMode = (modeFromCard == null || modeFromCard.isBlank())
                 ? this.uiMode.wire() : UiMode.fromWire(modeFromCard).wire();
         addFeedEntryToSession(targetKey, new FeedEntry(
-                ENTRY_SEQ.getAndIncrement(), false, true, "default", HudI18n.t("System", "系统提示"),
+                ENTRY_SEQ.getAndIncrement(), false, true, "default", HudI18n.t("System"),
                 text, "", List.of(), List.of(), elapsedMs, -1.0,
                 "", "", failedModelId, retryQuestion, suggestedModels,
                 entrySid, readOnly, List.of(), errMode, null));
@@ -4462,7 +4483,7 @@ public final class HarnessHudState {
         boolean targetWasEmpty = target.isEmpty();
         List<FeedEntry> toInsert = new ArrayList<>(defBucket.size());
         for (FeedEntry e : defBucket) {
-            // HUD P0-9: Preserve ALL 22 FeedEntry fields (including steps, mode, pendingPlan, handoffOffer)!
+            // HUD P0-9 + V5.7.5 R2: Preserve ALL 23 FeedEntry fields (including steps, mode, pendingPlan, handoffOffer, artifacts)!
             FeedEntry retagged = (e.sessionId() == null || e.sessionId().isBlank())
                     ? new FeedEntry(
                             e.id(), e.isUser(), e.isError(),
@@ -4470,7 +4491,7 @@ public final class HarnessHudState {
                             e.fallbackNotice(), e.traces(), e.actions(),
                             e.elapsedMs(), e.tokPerSec(), e.actualModelId(), e.fallbackFromModel(),
                             e.failedModelId(), e.retryQuestion(), e.suggestedModels(),
-                            sid, e.readOnly(), e.steps(), e.mode(), e.pendingPlan(), e.handoffOffer())
+                            sid, e.readOnly(), e.steps(), e.mode(), e.pendingPlan(), e.handoffOffer(), e.artifacts())
                     : e;
             if (!targetWasEmpty && retagged.isUser() && retagged.text() != null) {
                 String qTrim = retagged.text().trim();
@@ -4632,14 +4653,14 @@ public final class HarnessHudState {
         if (!cleanQ.isEmpty() && hasRecentMatchingUserMessage(sid, cleanQ)) {
             return;
         }
-        // HUD P0-9: Preserve ALL 22 FeedEntry fields when relocating pending optimistic entry!
+        // HUD P0-9 + V5.7.5 R2: Preserve ALL 23 FeedEntry fields (including artifacts) when relocating pending optimistic entry!
         FeedEntry retagged = new FeedEntry(
                 moved.id(), moved.isUser(), moved.isError(),
                 moved.personaId(), moved.personaBadge(), moved.text(),
                 moved.fallbackNotice(), moved.traces(), moved.actions(),
                 moved.elapsedMs(), moved.tokPerSec(), moved.actualModelId(), moved.fallbackFromModel(),
                 moved.failedModelId(), moved.retryQuestion(), moved.suggestedModels(),
-                sid, moved.readOnly(), moved.steps(), moved.mode(), moved.pendingPlan(), moved.handoffOffer()
+                sid, moved.readOnly(), moved.steps(), moved.mode(), moved.pendingPlan(), moved.handoffOffer(), moved.artifacts()
         );
         addFeedEntryToSession(sid, retagged);
     }
@@ -4744,7 +4765,7 @@ public final class HarnessHudState {
         int maxCp = getEffectiveMaxQuestionCodepoints();
         if (codePointLength(clean) > maxCp) {
             clean = safeCodepointPrefix(clean, maxCp);
-            setStatusNotice(HudI18n.t("Message length limit reached (" + maxCp + " chars)", "问题长度已达上限 (" + maxCp + "字)"), STATUS_NOTICE_DURATION_MS);
+            setStatusNotice(HudI18n.tf("Message length limit reached (%d chars)", maxCp), STATUS_NOTICE_DURATION_MS);
         }
         this.inputDraft = clean;
         draftByMode.put(this.uiMode, clean);
@@ -4834,7 +4855,7 @@ public final class HarnessHudState {
         int maxCp = getEffectiveMaxQuestionCodepoints();
         if (beforeCp + cleanCp + afterCp > maxCp) {
             int allowCp = Math.max(0, maxCp - (beforeCp + afterCp));
-            setStatusNotice(HudI18n.t("Message length limit reached (" + maxCp + " chars)", "问题长度已达上限 (" + maxCp + "字)"), STATUS_NOTICE_DURATION_MS);
+            setStatusNotice(HudI18n.tf("Message length limit reached (%d chars)", maxCp), STATUS_NOTICE_DURATION_MS);
             if (allowCp == 0) return;
             clean = safeCodepointPrefix(clean, allowCp);
             if (clean.isEmpty()) return;
@@ -4957,7 +4978,7 @@ public final class HarnessHudState {
             int addCp = codePointLength(s);
             if (curCp + addCp > CREATE_BOT_NAME_MAX_CP) {
                 int allowCp = Math.max(0, CREATE_BOT_NAME_MAX_CP - curCp);
-                setStatusNotice(HudI18n.t("Bot name limit reached (" + CREATE_BOT_NAME_MAX_CP + " chars)", "Bot 名称已达上限 (" + CREATE_BOT_NAME_MAX_CP + "字)"), STATUS_NOTICE_DURATION_MS);
+                setStatusNotice(HudI18n.tf("Bot name limit reached (%d chars)", CREATE_BOT_NAME_MAX_CP), STATUS_NOTICE_DURATION_MS);
                 if (allowCp == 0) return;
                 s = safeCodepointPrefix(s, allowCp);
                 if (s.isEmpty()) return;
@@ -4968,7 +4989,7 @@ public final class HarnessHudState {
             int addCp = codePointLength(s);
             if (curCp + addCp > CREATE_BOT_STYLE_MAX_CP) {
                 int allowCp = Math.max(0, CREATE_BOT_STYLE_MAX_CP - curCp);
-                setStatusNotice(HudI18n.t("Bot style prompt limit reached (" + CREATE_BOT_STYLE_MAX_CP + " chars)", "Bot 风格描述已达上限 (" + CREATE_BOT_STYLE_MAX_CP + "字)"), STATUS_NOTICE_DURATION_MS);
+                setStatusNotice(HudI18n.tf("Bot style prompt limit reached (%d chars)", CREATE_BOT_STYLE_MAX_CP), STATUS_NOTICE_DURATION_MS);
                 if (allowCp == 0) return;
                 s = safeCodepointPrefix(s, allowCp);
                 if (s.isEmpty()) return;
@@ -4993,7 +5014,7 @@ public final class HarnessHudState {
     // ---- @ quick-mention autocomplete (includes BOTH custom + official personas) ----
     public synchronized int findActiveMentionStart() {
         String beforeCursor = this.inputDraft.substring(0, Math.min(this.cursorPos, this.inputDraft.length()));
-        int at = Math.max(beforeCursor.lastIndexOf('@'), beforeCursor.lastIndexOf('＠'));
+        int at = Math.max(beforeCursor.lastIndexOf('@'), beforeCursor.lastIndexOf('\uFF20'));
         if (at < 0) return -1;
         if (at > 0 && !Character.isWhitespace(beforeCursor.charAt(at - 1))) return -1;
         String query = beforeCursor.substring(at + 1);
@@ -5053,7 +5074,7 @@ public final class HarnessHudState {
         String inserted = "@" + chosen.name() + " ";
         String merged = before + inserted + after;
         if (codePointLength(merged) > this.maxQuestionCodepoints) {
-            setStatusNotice(HudI18n.t("Message length limit reached (" + this.maxQuestionCodepoints + " chars)", "问题长度已达上限 (" + this.maxQuestionCodepoints + "字)"), STATUS_NOTICE_DURATION_MS);
+            setStatusNotice(HudI18n.tf("Message length limit reached (%d chars)", this.maxQuestionCodepoints), STATUS_NOTICE_DURATION_MS);
             return false;
         }
         this.inputDraft = merged;
@@ -5085,7 +5106,7 @@ public final class HarnessHudState {
             this.editingTaskId = "";
             resetCreateTaskForm();
             exitAgentCreateToTasks();
-            setStatusNotice(HudI18n.t("Scheduled task synced", "定时任务已同步"), STATUS_NOTICE_DURATION_MS);
+            setStatusNotice(HudI18n.t("Scheduled task synced"), STATUS_NOTICE_DURATION_MS);
         }
     }
 
@@ -5134,14 +5155,14 @@ public final class HarnessHudState {
         if (serverNowMs > 0L) {
             updateServerClockOffset(serverNowMs, nowMs);
         }
-        String safeTitle = stripVariationSelectors((title == null || title.isBlank()) ? HudI18n.t("Agent Reminder", "驻守代理提醒") : title.trim());
+        String safeTitle = stripVariationSelectors((title == null || title.isBlank()) ? HudI18n.t("Agent Reminder") : title.trim());
         String safeMsg = stripVariationSelectors(message == null ? "" : message.trim());
         String safeMode = (notifyMode == null || notifyMode.isBlank()) ? "TOAST" : notifyMode.trim().toUpperCase(Locale.ROOT);
         List<AgentActionOption> safeActions = (actions == null || actions.isEmpty())
                 ? List.of(
-                        new AgentActionOption("ACK", HudI18n.t("Got it", "知道了")),
-                        new AgentActionOption("SNOOZE_10M", HudI18n.t("Snooze 10m", "10分钟后再提醒")),
-                        new AgentActionOption("PAUSE_TASK", HudI18n.t("Pause task", "暂停该任务")))
+                        new AgentActionOption("ACK", HudI18n.t("Got it")),
+                        new AgentActionOption("SNOOZE_10M", HudI18n.t("Snooze 10m")),
+                        new AgentActionOption("PAUSE_TASK", HudI18n.t("Pause task")))
                 : List.copyOf(actions);
         AgentInboxItem item = new AgentInboxItem(
                 inboxId, taskId, safeTitle, safeMsg, "UNREAD",
@@ -5209,7 +5230,8 @@ public final class HarnessHudState {
                 AgentInboxItem x = this.agentInbox.get(i);
                 if (x.isUnread()) {
                     this.agentInbox.set(i, new AgentInboxItem(
-                            x.id(), x.taskId(), x.title(), x.message(), "READ", x.createdAtMs(), x.actions()));
+                            x.id(), x.taskId(), x.title(), x.message(), "READ", x.createdAtMs(), x.actions(),
+                            x.parentTaskId(), x.notifyMode()));
                 }
             }
         }
@@ -5237,7 +5259,8 @@ public final class HarnessHudState {
                     if (inboxId.equals(x.id())) {
                         if (x.isUnread() && this.agentUnreadCount > 0) this.agentUnreadCount--;
                         this.agentInbox.set(i, new AgentInboxItem(
-                                x.id(), x.taskId(), x.title(), x.message(), nextStatus, x.createdAtMs(), x.actions()));
+                                x.id(), x.taskId(), x.title(), x.message(), nextStatus, x.createdAtMs(), x.actions(),
+                                x.parentTaskId(), x.notifyMode()));
                         if ("PAUSE_TASK".equals(dec) && !x.taskId().isEmpty()) {
                             applyLocalAgentTaskToggle(x.taskId(), false);
                         }
@@ -5257,7 +5280,8 @@ public final class HarnessHudState {
                     this.agentTasks.set(i, new AgentTaskItem(
                             t.id(), t.title(), t.message(), t.triggerType(), t.scheduleDesc(),
                             t.nextFireEpochMs(), t.nextFireSec(), enabled, t.notifyMode(),
-                            t.runCount(), t.lastRunMs(), enabled ? t.lastStatus() : "PAUSED"));
+                            t.runCount(), t.lastRunMs(), enabled ? t.lastStatus() : "PAUSED",
+                            t.threshold(), t.sustainSec(), t.intervalSec()));
                     break;
                 }
             }
@@ -5373,8 +5397,8 @@ public final class HarnessHudState {
     }
 
     /**
-     * V4-HUD04 / Carbon P2-03: Strict duration parser supporting explicit seconds (e.g. "30s", "45秒")
-     * and minutes (e.g. "10", "10m", "10分"). Returns -1 for invalid/out-of-range input (NO silent fallback!).
+     * V4-HUD04 / Carbon P2-03: Strict duration parser supporting explicit seconds (e.g. "30s", "45")
+     * and minutes (e.g. "10", "10m", "10"). Returns -1 for invalid/out-of-range input (NO silent fallback!).
      */
     public static int parseTaskIntervalSeconds(String triggerType, String rawInput) {
         if (rawInput == null) return -1;
@@ -5387,18 +5411,21 @@ public final class HarnessHudState {
         String lower = s.toLowerCase(Locale.ROOT);
         boolean isSeconds = false;
         String numPart = lower;
+        String secSfx = HudI18nBundles.compat("duration.sec_suffix", "s");
+        String minSfxLong = HudI18nBundles.compat("duration.min_suffix_long", "min");
+        String minSfxShort = HudI18nBundles.compat("duration.min_suffix_short", "m");
         if (lower.endsWith("sec")) {
             isSeconds = true;
             numPart = lower.substring(0, lower.length() - 3).trim();
-        } else if (lower.endsWith("s") || lower.endsWith("秒")) {
+        } else if (lower.endsWith("s") || lower.endsWith(secSfx)) {
             isSeconds = true;
-            numPart = lower.substring(0, lower.length() - 1).trim();
+            numPart = lower.substring(0, lower.length() - (lower.endsWith("s") ? 1 : secSfx.length())).trim();
         } else if (lower.endsWith("min")) {
             numPart = lower.substring(0, lower.length() - 3).trim();
-        } else if (lower.endsWith("分钟")) {
-            numPart = lower.substring(0, lower.length() - 2).trim();
-        } else if (lower.endsWith("m") || lower.endsWith("分")) {
-            numPart = lower.substring(0, lower.length() - 1).trim();
+        } else if (lower.endsWith(minSfxLong)) {
+            numPart = lower.substring(0, lower.length() - minSfxLong.length()).trim();
+        } else if (lower.endsWith("m") || lower.endsWith(minSfxShort)) {
+            numPart = lower.substring(0, lower.length() - (lower.endsWith("m") ? 1 : minSfxShort.length())).trim();
         }
         if (numPart.isEmpty()) return -1;
         for (int i = 0; i < numPart.length(); i++) {
@@ -5441,9 +5468,10 @@ public final class HarnessHudState {
             if (allowCp > 0) taskMessage += safeCodepointPrefix(s, allowCp);
         } else {
             int maxLen = "DAILY_TIME".equals(taskTriggerType) ? 5 : 6;
+            String extraChars = HudI18nBundles.compat("duration.allowed_extra_chars", "");
             String filtered = "DAILY_TIME".equals(taskTriggerType)
                     ? s.replaceAll("[^0-9:]", "")
-                    : s.replaceAll("[^0-9sSmM秒分]", "");
+                    : s.replaceAll("[^0-9sSmM" + java.util.regex.Pattern.quote(extraChars) + "]", "");
             if (!filtered.isEmpty() && taskValueInput.length() < maxLen) {
                 int allow = maxLen - taskValueInput.length();
                 taskValueInput += filtered.substring(0, Math.min(allow, filtered.length()));
@@ -5465,7 +5493,7 @@ public final class HarnessHudState {
     public static String formatRelativeAge(long updatedAtMs, long nowMs) {
         if (updatedAtMs <= 0L || nowMs <= updatedAtMs) return "";
         long sec = (nowMs - updatedAtMs) / 1000L;
-        if (sec < 60L) return HudI18n.t("now", "刚刚");
+        if (sec < 60L) return HudI18n.t("now");
         if (sec < 3600L) return (sec / 60L) + "m";
         if (sec < 86400L) return (sec / 3600L) + "h";
         return (sec / 86400L) + "d";

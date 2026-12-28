@@ -37,7 +37,7 @@ public final class HarnessDrawerScreen extends class_437 {
     private boolean composerFocused = false;
 
     public HarnessDrawerScreen() {
-        super(class_2561.method_43470("ChunkHelm HUD v5.7.4"));
+        super(class_2561.method_43470("ChunkHelm HUD v5.7.5"));
     }
 
     private boolean isImGuiActive() {
@@ -381,8 +381,9 @@ public final class HarnessDrawerScreen extends class_437 {
             if (ctrl && key == GLFW.GLFW_KEY_P) {
                 st.togglePinnedMiniHud();
                 st.setStatusNotice(st.isPinnedMiniHud()
-                        ? HudI18n.t("Mini monitor pinned (visible when HUD is closed)", "已固定迷你监控窗（关闭 HUD 后可见）")
-                        : HudI18n.t("Mini monitor unpinned", "已取消固定迷你监控窗"), 2_500L);
+                        ? HudI18n.t("Mini monitor pinned (visible when HUD is closed)")
+                        : HudI18n.t("Mini monitor unpinned"), 2_500L);
+                LiuhuiAiHudClient.savePreferences();
                 return true;
             }
             // V5.0: Track Left Alt hold for Hold-to-Peek (18% alpha when input isn't focused)

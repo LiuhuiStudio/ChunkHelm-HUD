@@ -43,7 +43,7 @@ public final class CustomAvatarLoader {
             byte[] rgbaBytes
     ) {
         public static LoadResult fail(String msg) {
-            return new LoadResult(false, msg == null ? HudI18n.t("Load failed", "加载失败") : msg, 0, 0, new byte[0]);
+            return new LoadResult(false, msg == null ? HudI18n.t("Load failed") : msg, 0, 0, new byte[0]);
         }
     }
 
@@ -80,7 +80,7 @@ public final class CustomAvatarLoader {
 
     public static LoadResult loadLocalAvatar(String rawPath) {
         if (rawPath == null || rawPath.isBlank()) {
-            return LoadResult.fail(HudI18n.t("Avatar path cannot be empty", "头像路径不能为空"));
+            return LoadResult.fail(HudI18n.t("Avatar path cannot be empty"));
         }
         String trimmed = rawPath.trim();
         if ((trimmed.startsWith("\"") && trimmed.endsWith("\""))
@@ -89,45 +89,44 @@ public final class CustomAvatarLoader {
         }
         String lower = trimmed.toLowerCase(Locale.ROOT);
         if (lower.startsWith("http://") || lower.startsWith("https://") || lower.startsWith("file://")) {
-            return LoadResult.fail(HudI18n.t("Provide a local image file path (.png/.jpg); remote URLs are not supported",
-                    "请填写本机图片文件路径（.png/.jpg），不支持直接输入远程链接"));
+            return LoadResult.fail(HudI18n.t("Provide a local image file path (.png/.jpg); remote URLs are not supported"));
         }
         try {
             return loadLocalAvatar(Path.of(trimmed));
         } catch (Exception e) {
-            return LoadResult.fail(HudI18n.t("Invalid file path: ", "无效文件路径：") + e.getMessage());
+            return LoadResult.fail(HudI18n.t("Invalid file path: ") + e.getMessage());
         }
     }
 
     public static LoadResult loadLocalAvatar(Path file) {
-        if (file == null) return LoadResult.fail(HudI18n.t("File path is empty", "文件路径为空"));
+        if (file == null) return LoadResult.fail(HudI18n.t("File path is empty"));
         try {
             if (!Files.exists(file) || !Files.isRegularFile(file)) {
-                return LoadResult.fail(HudI18n.t("File does not exist or is not a regular file", "文件不存在或不是普通文件"));
+                return LoadResult.fail(HudI18n.t("File does not exist or is not a regular file"));
             }
             String fn = file.getFileName() == null ? "" : file.getFileName().toString().toLowerCase(Locale.ROOT);
             if (!fn.endsWith(".png") && !fn.endsWith(".jpg") && !fn.endsWith(".jpeg")) {
-                return LoadResult.fail(HudI18n.t("Only .png / .jpg / .jpeg images are supported", "仅支持 .png / .jpg / .jpeg 图片格式"));
+                return LoadResult.fail(HudI18n.t("Only .png / .jpg / .jpeg images are supported"));
             }
             long size = Files.size(file);
             if (size <= 0L) {
-                return LoadResult.fail(HudI18n.t("Image file is empty", "图片文件为空"));
+                return LoadResult.fail(HudI18n.t("Image file is empty"));
             }
             if (size > MAX_FILE_BYTES) {
-                return LoadResult.fail(HudI18n.t("Image exceeds the 2 MB limit", "图片大小超过 2 MB 上限"));
+                return LoadResult.fail(HudI18n.t("Image exceeds the 2 MB limit"));
             }
             byte[] bytes = Files.readAllBytes(file);
             if (!hasValidImageMagicBytes(bytes)) {
-                return LoadResult.fail(HudI18n.t("Invalid image header: not a valid PNG or JPEG", "文件头校验失败：不是合法的 PNG 或 JPEG 图片"));
+                return LoadResult.fail(HudI18n.t("Invalid image header: not a valid PNG or JPEG"));
             }
             BufferedImage src;
             try (javax.imageio.stream.ImageInputStream iis = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
                 if (iis == null) {
-                    return LoadResult.fail(HudI18n.t("Could not read image stream", "无法读取图片数据流"));
+                    return LoadResult.fail(HudI18n.t("Could not read image stream"));
                 }
                 java.util.Iterator<javax.imageio.ImageReader> readers = ImageIO.getImageReaders(iis);
                 if (!readers.hasNext()) {
-                    return LoadResult.fail(HudI18n.t("Unsupported image decoder", "无法识别图片解码器"));
+                    return LoadResult.fail(HudI18n.t("Unsupported image decoder"));
                 }
                 javax.imageio.ImageReader reader = readers.next();
                 try {
@@ -135,9 +134,8 @@ public final class CustomAvatarLoader {
                     int hdrW = reader.getWidth(0);
                     int hdrH = reader.getHeight(0);
                     if (hdrW <= 0 || hdrH <= 0 || hdrW > MAX_DIMENSION || hdrH > MAX_DIMENSION) {
-                        return LoadResult.fail(HudI18n.t(
-                                "Image resolution exceeds 2048x2048 (got " + hdrW + "x" + hdrH + ")",
-                                "图片分辨率超出上限（最大支持 2048x2048，当前 " + hdrW + "x" + hdrH + "）"));
+                        return LoadResult.fail(HudI18n.tf(
+                                "Image resolution exceeds 2048x2048 (got %dx%d)", hdrW, hdrH));
                     }
                     src = reader.read(0);
                 } finally {
@@ -145,14 +143,13 @@ public final class CustomAvatarLoader {
                 }
             }
             if (src == null) {
-                return LoadResult.fail(HudI18n.t("Failed to decode image", "无法解码图片内容"));
+                return LoadResult.fail(HudI18n.t("Failed to decode image"));
             }
             int w = src.getWidth();
             int h = src.getHeight();
             if (w <= 0 || h <= 0 || w > MAX_DIMENSION || h > MAX_DIMENSION) {
-                return LoadResult.fail(HudI18n.t(
-                        "Image resolution exceeds 2048x2048 (got " + w + "x" + h + ")",
-                        "图片分辨率超出上限（最大支持 2048x2048，当前 " + w + "x" + h + "）"));
+                return LoadResult.fail(HudI18n.tf(
+                        "Image resolution exceeds 2048x2048 (got %dx%d)", w, h));
             }
             int side = Math.min(w, h);
             int sx = (w - side) / 2;
@@ -180,7 +177,7 @@ public final class CustomAvatarLoader {
             }
             return new LoadResult(true, "", OUTPUT_SIZE, OUTPUT_SIZE, rgba);
         } catch (Throwable t) {
-            return LoadResult.fail(HudI18n.t("Avatar load error: ", "加载头像异常：") + t.getMessage());
+            return LoadResult.fail(HudI18n.t("Avatar load error: ") + t.getMessage());
         }
     }
 
@@ -190,40 +187,40 @@ public final class CustomAvatarLoader {
     }
 
     public static UrlCheckResult validateRemoteAvatarUrl(String rawUrl, DnsResolver resolver) {
-        if (rawUrl == null || rawUrl.isBlank()) return UrlCheckResult.deny("EMPTY_URL", HudI18n.t("URL cannot be empty", "URL 不能为空"));
+        if (rawUrl == null || rawUrl.isBlank()) return UrlCheckResult.deny("EMPTY_URL", HudI18n.t("URL cannot be empty"));
         String trimmed = rawUrl.trim();
-        if (trimmed.length() > 512) return UrlCheckResult.deny("URL_TOO_LONG", HudI18n.t("URL too long", "URL 过长"));
+        if (trimmed.length() > 512) return UrlCheckResult.deny("URL_TOO_LONG", HudI18n.t("URL too long"));
         URI uri;
         try {
             uri = URI.create(trimmed);
         } catch (Exception e) {
-            return UrlCheckResult.deny("MALFORMED_URL", HudI18n.t("Malformed URL", "URL 格式无效"));
+            return UrlCheckResult.deny("MALFORMED_URL", HudI18n.t("Malformed URL"));
         }
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
         if (!"https".equals(scheme)) {
-            return UrlCheckResult.deny("HTTPS_REQUIRED", HudI18n.t("HTTPS required", "仅允许 HTTPS 协议"));
+            return UrlCheckResult.deny("HTTPS_REQUIRED", HudI18n.t("HTTPS required"));
         }
         if (uri.getRawUserInfo() != null && !uri.getRawUserInfo().isEmpty()) {
-            return UrlCheckResult.deny("USERINFO_FORBIDDEN", HudI18n.t("Credentials in URL forbidden", "禁止携带认证信息"));
+            return UrlCheckResult.deny("USERINFO_FORBIDDEN", HudI18n.t("Credentials in URL forbidden"));
         }
         String host = uri.getHost();
-        if (host == null || host.isBlank()) return UrlCheckResult.deny("MISSING_HOST", HudI18n.t("Missing host", "缺少主机名"));
+        if (host == null || host.isBlank()) return UrlCheckResult.deny("MISSING_HOST", HudI18n.t("Missing host"));
         String low = host.toLowerCase(Locale.ROOT);
         if ("localhost".equals(low) || low.endsWith(".localhost") || low.endsWith(".local") || low.endsWith(".internal")) {
-            return UrlCheckResult.deny("BLOCKED_HOST", HudI18n.t("Local/internal host blocked", "禁止内网/本机域名"));
+            return UrlCheckResult.deny("BLOCKED_HOST", HudI18n.t("Local/internal host blocked"));
         }
         int port = uri.getPort();
-        if (port != -1 && port != 443) return UrlCheckResult.deny("PORT_FORBIDDEN", HudI18n.t("Only port 443 allowed", "仅允许 443 端口"));
+        if (port != -1 && port != 443) return UrlCheckResult.deny("PORT_FORBIDDEN", HudI18n.t("Only port 443 allowed"));
         try {
             InetAddress[] addrs = resolver.resolveAll(host);
-            if (addrs == null || addrs.length == 0) return UrlCheckResult.deny("DNS_EMPTY", HudI18n.t("Empty DNS result", "DNS 无结果"));
+            if (addrs == null || addrs.length == 0) return UrlCheckResult.deny("DNS_EMPTY", HudI18n.t("Empty DNS result"));
             for (InetAddress a : addrs) {
                 if (a == null || isBlockedAddress(a)) {
-                    return UrlCheckResult.deny("SSRF_BLOCKED_IP", HudI18n.t("Private/loopback/reserved IP blocked", "已拦截内网/环回/保留 IP"));
+                    return UrlCheckResult.deny("SSRF_BLOCKED_IP", HudI18n.t("Private/loopback/reserved IP blocked"));
                 }
             }
         } catch (Exception e) {
-            return UrlCheckResult.deny("DNS_FAILED", HudI18n.t("DNS resolution failed", "DNS 解析失败"));
+            return UrlCheckResult.deny("DNS_FAILED", HudI18n.t("DNS resolution failed"));
         }
         return UrlCheckResult.ok();
     }

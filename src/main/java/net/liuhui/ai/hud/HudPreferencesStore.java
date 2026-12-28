@@ -33,7 +33,8 @@ public final class HudPreferencesStore {
             boolean historyDrawerOpen,
             boolean useImGui,
             String customAgentAvatarPath,
-            String language
+            String language,
+            boolean pinnedMiniHud
     ) {
         public Preferences {
             if (!Float.isFinite(chatFontScale)) {
@@ -48,6 +49,22 @@ public final class HudPreferencesStore {
             language = HudI18n.LangMode.parse(language).wire();
         }
 
+        /** Backwards-compatible 10-arg constructor preserving V5.7.2-V5.7.5 callers & tests. */
+        public Preferences(
+                float chatFontScale,
+                boolean fullscreenMode,
+                boolean rightRailOpen,
+                boolean soundEnabled,
+                boolean autoFallback,
+                float uiScale,
+                boolean historyDrawerOpen,
+                boolean useImGui,
+                String customAgentAvatarPath,
+                String language
+        ) {
+            this(chatFontScale, fullscreenMode, rightRailOpen, soundEnabled, autoFallback, uiScale, historyDrawerOpen, useImGui, customAgentAvatarPath, language, false);
+        }
+
         /** Backwards-compatible 9-arg constructor preserving V5.6/V5.7.1 callers & tests. */
         public Preferences(
                 float chatFontScale,
@@ -60,7 +77,7 @@ public final class HudPreferencesStore {
                 boolean useImGui,
                 String customAgentAvatarPath
         ) {
-            this(chatFontScale, fullscreenMode, rightRailOpen, soundEnabled, autoFallback, uiScale, historyDrawerOpen, useImGui, customAgentAvatarPath, "auto");
+            this(chatFontScale, fullscreenMode, rightRailOpen, soundEnabled, autoFallback, uiScale, historyDrawerOpen, useImGui, customAgentAvatarPath, "auto", false);
         }
 
         /** Backwards-compatible 8-arg constructor preserving V4.0/V5.5 callers & tests. */
@@ -74,7 +91,7 @@ public final class HudPreferencesStore {
                 boolean historyDrawerOpen,
                 boolean useImGui
         ) {
-            this(chatFontScale, fullscreenMode, rightRailOpen, soundEnabled, autoFallback, uiScale, historyDrawerOpen, useImGui, "", "auto");
+            this(chatFontScale, fullscreenMode, rightRailOpen, soundEnabled, autoFallback, uiScale, historyDrawerOpen, useImGui, "", "auto", false);
         }
 
         /** Backwards-compatible 7-arg constructor preserving V3.0 callers & tests. */
@@ -87,7 +104,7 @@ public final class HudPreferencesStore {
                 float uiScale,
                 boolean historyDrawerOpen
         ) {
-            this(chatFontScale, fullscreenMode, rightRailOpen, soundEnabled, autoFallback, uiScale, historyDrawerOpen, true, "", "auto");
+            this(chatFontScale, fullscreenMode, rightRailOpen, soundEnabled, autoFallback, uiScale, historyDrawerOpen, true, "", "auto", false);
         }
 
         /** Backwards-compatible 5-arg constructor preserving V2.2.3 callers & tests. */
@@ -98,11 +115,11 @@ public final class HudPreferencesStore {
                 boolean soundEnabled,
                 boolean autoFallback
         ) {
-            this(chatFontScale, fullscreenMode, rightRailOpen, soundEnabled, autoFallback, DEFAULT_UI_SCALE, false, true, "", "auto");
+            this(chatFontScale, fullscreenMode, rightRailOpen, soundEnabled, autoFallback, DEFAULT_UI_SCALE, false, true, "", "auto", false);
         }
 
         public static Preferences defaults() {
-            return new Preferences(1.00f, false, true, true, true, DEFAULT_UI_SCALE, false, true, "", "auto");
+            return new Preferences(1.00f, false, true, true, true, DEFAULT_UI_SCALE, false, true, "", "auto", false);
         }
     }
 
@@ -130,7 +147,8 @@ public final class HudPreferencesStore {
             boolean useImGui = parseBool(props.getProperty("useImGui"), def.useImGui());
             String customAvatar = props.getProperty("customAgentAvatarPath", "");
             String lang = props.getProperty("language", def.language());
-            return new Preferences(fontScale, full, rightRail, sound, autoFb, uiScale, historyOpen, useImGui, customAvatar, lang);
+            boolean pinnedMini = parseBool(props.getProperty("pinnedMiniHud"), def.pinnedMiniHud());
+            return new Preferences(fontScale, full, rightRail, sound, autoFb, uiScale, historyOpen, useImGui, customAvatar, lang, pinnedMini);
         } catch (Throwable ignored) {
             return def;
         }
@@ -155,10 +173,11 @@ public final class HudPreferencesStore {
             props.setProperty("useImGui", Boolean.toString(prefs.useImGui()));
             props.setProperty("customAgentAvatarPath", prefs.customAgentAvatarPath() == null ? "" : prefs.customAgentAvatarPath());
             props.setProperty("language", HudI18n.LangMode.parse(prefs.language()).wire());
+            props.setProperty("pinnedMiniHud", Boolean.toString(prefs.pinnedMiniHud()));
 
             tmp = (parent != null ? parent : Path.of(".")).resolve(configFile.getFileName().toString() + ".tmp");
             try (OutputStream out = Files.newOutputStream(tmp)) {
-                props.store(out, "ChunkHelm HUD v5.7.4 Local Preferences");
+                props.store(out, "ChunkHelm HUD v5.7.5 Local Preferences");
             }
             try {
                 Files.move(tmp, configFile, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
@@ -185,6 +204,7 @@ public final class HudPreferencesStore {
         state.setAutoFallback(prefs.autoFallback());
         state.setUseImGui(prefs.useImGui());
         state.setCustomAgentAvatarPath(prefs.customAgentAvatarPath());
+        state.setPinnedMiniHud(prefs.pinnedMiniHud());
         HudI18n.setMode(prefs.language());
     }
 
@@ -200,7 +220,8 @@ public final class HudPreferencesStore {
                 state.isHistoryDrawerOpen(),
                 state.isUseImGui(),
                 state.getCustomAgentAvatarPath(),
-                HudI18n.getMode().wire()
+                HudI18n.getMode().wire(),
+                state.isPinnedMiniHud()
         );
     }
 

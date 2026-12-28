@@ -35,7 +35,7 @@ import java.util.Map;
  * - NEVER mutates user draft inside displayText()! Only strips non-BMP emoji strictly for rendering.
  * - True 3-domain differentiation (Chat 780dp single-col / Agent Muse double-col / Harness Antigravity IDE 840dp).
  * - Left Alt Hold-to-Peek (18% alpha), Ctrl+P Pin Mini-Inspector HUD, Ctrl+K Global Command Palette.
- * - Non-disruptive reading scroll with floating "有新动态" pill.
+ * - Non-disruptive reading scroll with floating "" pill.
  */
 public final class AiImGuiStudio {
 
@@ -131,7 +131,7 @@ public final class AiImGuiStudio {
     /**
      * Rendering-only sanitizer: strips variation selectors U+FE00..U+FE0F, ZWJ, and non-BMP
      * supplementary codepoints (cp >= 0x10000) so ImGui's 16-bit atlas never renders "??".
-     * Also maps unsupported warning symbol U+26A0 (⚠) to crisp CJK "[提示]" so legacy notices never show "?".
+     * Also maps unsupported warning symbol U+26A0 (⚠) to crisp CJK "[]" so legacy notices never show "?".
      * NEVER call this on composerBuf or outgoing ASK payloads!
      */
     static String displayText(String s) {
@@ -142,7 +142,7 @@ public final class AiImGuiStudio {
             int cp = noVs.codePointAt(i);
             i += Character.charCount(cp);
             if (cp == 0x26A0) {
-                sb.append(net.liuhui.ai.hud.HudI18n.t("[Notice]", "[提示]"));
+                sb.append(net.liuhui.ai.hud.HudI18n.t("[Notice]"));
                 continue;
             }
             if (cp >= 0x10000 || cp == 0x200D) continue;
@@ -175,11 +175,53 @@ public final class AiImGuiStudio {
         ImGui.popStyleColor(1);
     }
 
+    private static float lastProbeWrappedMaxX = 0.0f;
+
     static void textWrappedSafe(String text) {
         if (text == null) return;
-        ImGui.pushTextWrapPos(0.0f);
+        float curX = ImGui.getCursorPosX();
+        float avail = Math.max(80.0f, ImGui.getContentRegionAvailX());
+        ImGui.pushTextWrapPos(curX + avail);
         ImGui.textUnformatted(text);
+        lastProbeWrappedMaxX = Math.max(lastProbeWrappedMaxX, ImGui.getItemRectMaxX());
         ImGui.popTextWrapPos();
+    }
+
+    /**
+     * V5.7.5: Width-bounded text wrap that NEVER overrides a narrower outer centered-column wrap boundary
+     * (unlike pushTextWrapPos(0.0f) which wraps all the way to the viewport/window right edge!).
+     */
+    static void textWrappedAtWidthSafe(String text, float maxWidthPx) {
+        if (text == null) return;
+        float curX = ImGui.getCursorPosX();
+        float avail = Math.max(80.0f, ImGui.getContentRegionAvailX());
+        float effW = maxWidthPx > 1.0f ? Math.min(maxWidthPx, avail) : avail;
+        ImGui.pushTextWrapPos(curX + Math.max(80.0f, effW));
+        ImGui.textUnformatted(text);
+        lastProbeWrappedMaxX = Math.max(lastProbeWrappedMaxX, ImGui.getItemRectMaxX());
+        ImGui.popTextWrapPos();
+    }
+
+    static void textColoredWrappedAtWidthSafe(float r, float g, float b, float a, String text, float maxWidthPx) {
+        if (text == null) return;
+        ImGui.pushStyleColor(ImGuiCol.Text, r, g, b, a);
+        textWrappedAtWidthSafe(text, maxWidthPx);
+        ImGui.popStyleColor(1);
+    }
+
+    /** V5.7.5 JNI probe: renders markdown inside a centered column and returns the max right-edge X of any wrapped text item. */
+    public static float renderMarkdownWrapProbe(String text, float winPosX, float winW, float sidePad, float contentW) {
+        lastProbeWrappedMaxX = 0.0f;
+        ImGui.setNextWindowPos(winPosX, 20.0f);
+        ImGui.setNextWindowSize(winW, 600.0f);
+        if (ImGui.begin("##v575_wrap_probe", ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize)) {
+            ImGui.setCursorPosX(sidePad);
+            ImGui.pushTextWrapPos(sidePad + contentW);
+            renderMarkdownLight(text, contentW, 1.0f, false, true);
+            ImGui.popTextWrapPos();
+        }
+        ImGui.end();
+        return lastProbeWrappedMaxX;
     }
 
     static void setTooltipSafe(String text) {
@@ -254,8 +296,9 @@ public final class AiImGuiStudio {
         if (!st.isUseImGui() || !AiImGuiRuntime.get().isAvailable()) return;
         class_310 client = class_310.method_1551();
         if (client == null || client.field_1724 == null) return;
-        // V5.4.1 Dot H03: Respect F1 hide-HUD for closed corner overlays, but ALWAYS allow explicitly opened drawer to render!
+        // V5.4.1 Dot H03 + V5.7.5 R2: Mark ImGui frame active BEFORE F1 hide-HUD early return so classic fallback never double-renders!
         boolean hudHidden = client.field_1690 != null && client.field_1690.field_1842;
+        st.markImGuiFrameRendered(now);
         if (hudHidden && !st.isDrawerOpen()) return;
         long ns = System.nanoTime();
         float dt = lastFrameNs > 0L ? (float) ((ns - lastFrameNs) * 1e-9) : (1.0f / 60.0f);
@@ -309,7 +352,7 @@ public final class AiImGuiStudio {
                         AiImGuiTheme.withAlpha(AiImGuiTheme.ACCENT_AGENT, aFull), 2.0f * s);
 
                 AiImGuiRuntime.get().pushCaptionFont();
-                String hint = net.liuhui.ai.hud.HudI18n.t("Press ", "按 ") + keyName + net.liuhui.ai.hud.HudI18n.t(" to open", " 查看");
+                String hint = net.liuhui.ai.hud.HudI18n.t("Press ") + keyName + net.liuhui.ai.hud.HudI18n.t(" to open");
                 float hintW = ImGui.calcTextSize(hint).x;
                 int queued = st.getQueuedToastCount();
                 String titleTxt = displayText("Agent · " + toast.title()) + (queued > 0 ? " (+" + queued + ")" : "");
@@ -342,8 +385,8 @@ public final class AiImGuiStudio {
             dl.addText(mx + 30.0f * s, my + 11.0f * s, AiImGuiTheme.TEXT_PRIMARY, tpsStr);
 
             String taskLine = st.isBusy()
-                    ? String.format(Locale.US, net.liuhui.ai.hud.HudI18n.t("Running %.1fs · %s", "执行中 %.1fs · %s"), st.getLiveElapsedMs(now) / 1000.0, displayText(st.getStageText()))
-                    : (st.getAgentUnreadCount() > 0 ? st.getAgentUnreadCount() + net.liuhui.ai.hud.HudI18n.t(" unread alerts", " 条未读提醒") : net.liuhui.ai.hud.HudI18n.t("Idle · Ctrl+P to unpin", "空闲待命 · Ctrl+P 取消固定"));
+                    ? String.format(Locale.US, net.liuhui.ai.hud.HudI18n.t("Running %.1fs · %s"), st.getLiveElapsedMs(now) / 1000.0, displayText(st.getStageText()))
+                    : (st.getAgentUnreadCount() > 0 ? st.getAgentUnreadCount() + net.liuhui.ai.hud.HudI18n.t(" unread alerts") : net.liuhui.ai.hud.HudI18n.t("Idle · Ctrl+P to unpin"));
             dl.addText(mx + 14.0f * s, my + 34.0f * s, AiImGuiTheme.TEXT_MUTED, clipTextToWidth(taskLine, mw - 28.0f * s));
             AiImGuiRuntime.get().popFontSafe();
 
@@ -373,13 +416,13 @@ public final class AiImGuiStudio {
             String label;
             int dotCol;
             if (st.isBusy()) {
-                label = String.format(Locale.US, net.liuhui.ai.hud.HudI18n.t("[%s] Thinking %.1fs", "[%s] 生成中 %.1fs"), keyName, st.getLiveElapsedMs(now) / 1000.0);
+                label = String.format(Locale.US, net.liuhui.ai.hud.HudI18n.t("[%s] Thinking %.1fs"), keyName, st.getLiveElapsedMs(now) / 1000.0);
                 dotCol = AiImGuiTheme.ACCENT_HARNESS;
             } else if (st.getAgentUnreadCount() > 0) {
-                label = "[" + keyName + "] " + st.getAgentUnreadCount() + net.liuhui.ai.hud.HudI18n.t(" alerts", " 条提醒");
+                label = "[" + keyName + "] " + st.getAgentUnreadCount() + net.liuhui.ai.hud.HudI18n.t(" alerts");
                 dotCol = AiImGuiTheme.ACCENT_AGENT;
             } else {
-                label = "[" + keyName + "] " + st.getUnreadCount() + net.liuhui.ai.hud.HudI18n.t(" new replies", " 条新回复");
+                label = "[" + keyName + "] " + st.getUnreadCount() + net.liuhui.ai.hud.HudI18n.t(" new replies");
                 dotCol = AiImGuiTheme.ACCENT_CODEX_BLUE;
             }
             AiImGuiRuntime.get().pushCaptionFont();
@@ -587,7 +630,7 @@ public final class AiImGuiStudio {
 
         // Domain #1: Agent (Muse Indigo, server-driven via canUseAgent — hidden on FREE servers!)
         if (st.canUseAgent()) {
-            y = railIconButton("##rail_agent", bx, y, btnSz, net.liuhui.ai.hud.HudI18n.t("Personal Agent", "私人代理"),
+            y = railIconButton("##rail_agent", bx, y, btnSz, net.liuhui.ai.hud.HudI18n.t("Personal Agent"),
                     st.getUiMode() == HarnessHudState.UiMode.AGENT, true, AiImGuiTheme.ACCENT_AGENT, st.getAgentUnreadCount(), s,
                     (cx, cy, r, col) -> AiImGuiTheme.drawIconAgentSpark(dl, cx, cy, r, col),
                     () -> {
@@ -600,7 +643,7 @@ public final class AiImGuiStudio {
         }
 
         // Domain #2: Chat (Mint Teal)
-        y = railIconButton("##rail_chat", bx, y, btnSz, net.liuhui.ai.hud.HudI18n.t("Chat", "对话"),
+        y = railIconButton("##rail_chat", bx, y, btnSz, net.liuhui.ai.hud.HudI18n.t("Chat"),
                 st.getUiMode() == HarnessHudState.UiMode.CHAT, true, AiImGuiTheme.ACCENT_CHAT, 0, s,
                 (cx, cy, r, col) -> AiImGuiTheme.drawIconChatCircle(dl, cx, cy, r, col, Math.max(1.3f, 1.6f * s)),
                 () -> {
@@ -613,7 +656,7 @@ public final class AiImGuiStudio {
         // Domain #3: Harness (Electric Cyan, hidden when !canUseHarness)
         if (st.canUseHarness()) {
             y = railIconButton("##rail_harness", bx, y, btnSz,
-                    st.isHarnessRestricted() ? net.liuhui.ai.hud.HudI18n.t("Ops Harness (Restricted Architect View)", "Harness 工程台（高级建筑师受限视图）") : net.liuhui.ai.hud.HudI18n.t("Ops Harness", "工程台"),
+                    st.isHarnessRestricted() ? net.liuhui.ai.hud.HudI18n.t("Ops Harness (Restricted Architect View)") : net.liuhui.ai.hud.HudI18n.t("Ops Harness"),
                     st.getUiMode() == HarnessHudState.UiMode.HARNESS, true, AiImGuiTheme.ACCENT_HARNESS, 0, s,
                     (cx, cy, r, col) -> AiImGuiTheme.drawIconHarnessBolt(dl, cx, cy, r, col),
                     () -> {
@@ -627,8 +670,8 @@ public final class AiImGuiStudio {
         // Domain #4 (V5.7.0 Track B): Ephemeral Creative Mode — ONLY visible when server advertises ephemeralEnabled=true!
         if (st.isEphemeralEnabled()) {
             String ttlHint = st.getEphemeralTtlHours() == 0
-                    ? net.liuhui.ai.hud.HudI18n.t("Ephemeral mode (memory-only · no export)", "无痕会话（纯内存零落盘 · 禁止导出）")
-                    : (net.liuhui.ai.hud.HudI18n.t("Ephemeral mode (", "无痕会话（") + st.getEphemeralTtlHours() + net.liuhui.ai.hud.HudI18n.t("h auto-purge · export disabled)", "h 自动物理清除 · 禁止导出）"));
+                    ? net.liuhui.ai.hud.HudI18n.t("Ephemeral mode (memory-only · no export)")
+                    : (net.liuhui.ai.hud.HudI18n.t("Ephemeral mode (") + st.getEphemeralTtlHours() + net.liuhui.ai.hud.HudI18n.t("h auto-purge · export disabled)"));
             y = railIconButton("##rail_ephemeral", bx, y, btnSz, ttlHint,
                     st.getUiMode() == HarnessHudState.UiMode.EPHEMERAL, true, AiImGuiTheme.ACCENT_GOLD_GATE, 0, s,
                     (cx, cy, r, col) -> {
@@ -648,7 +691,7 @@ public final class AiImGuiStudio {
         y += Math.round(12.0f * s);
 
         boolean histActive = canDockHistory ? st.isHistoryDrawerOpen() : historyOverlayOpen;
-        y = railIconButton("##rail_hist", bx, y, btnSz, histActive ? net.liuhui.ai.hud.HudI18n.t("Hide History", "收起历史") : net.liuhui.ai.hud.HudI18n.t("History & Personas", "历史与风格"),
+        y = railIconButton("##rail_hist", bx, y, btnSz, histActive ? net.liuhui.ai.hud.HudI18n.t("Hide History") : net.liuhui.ai.hud.HudI18n.t("History & Personas"),
                 histActive, false, AiImGuiTheme.TEXT_PRIMARY, 0, s,
                 (cx, cy, r, col) -> AiImGuiTheme.drawIconHistory(dl, cx, cy, r, col, Math.max(1.3f, 1.6f * s)),
                 () -> {
@@ -661,7 +704,7 @@ public final class AiImGuiStudio {
                 });
         y += gap;
 
-        String newBtnTip = st.isEphemeralSessionActive() ? net.liuhui.ai.hud.HudI18n.t("Reset Ephemeral Chat", "重置无痕会话") : net.liuhui.ai.hud.HudI18n.t("New Chat", "新建对话");
+        String newBtnTip = st.isEphemeralSessionActive() ? net.liuhui.ai.hud.HudI18n.t("Reset Ephemeral Chat") : net.liuhui.ai.hud.HudI18n.t("New Chat");
         y = railIconButton("##rail_new", bx, y, btnSz, newBtnTip,
                 false, false, AiImGuiTheme.TEXT_PRIMARY, 0, s,
                 (cx, cy, r, col) -> AiImGuiTheme.drawIconPlus(dl, cx, cy, r, col, Math.max(1.3f, 1.6f * s)),
@@ -672,7 +715,7 @@ public final class AiImGuiStudio {
         y += gap;
 
         // Command Palette button (Ctrl+K)
-        railIconButton("##rail_cmd", bx, y, btnSz, net.liuhui.ai.hud.HudI18n.t("Command Palette (Ctrl+K)", "命令面板 (Ctrl+K)"),
+        railIconButton("##rail_cmd", bx, y, btnSz, net.liuhui.ai.hud.HudI18n.t("Command Palette (Ctrl+K)"),
                 st.isCommandPaletteOpen(), false, AiImGuiTheme.ACCENT_HARNESS, 0, s,
                 (cx, cy, r, col) -> AiImGuiTheme.drawIconSearch(dl, cx, cy, r, col, Math.max(1.3f, 1.5f * s)),
                 () -> {
@@ -684,7 +727,7 @@ public final class AiImGuiStudio {
         float gearY = rh - btnSz - Math.round(12.0f * s);
         settingsAnchor[0] = winX + rw + 8.0f * s;
         settingsAnchor[1] = winY + gearY + btnSz;
-        railIconButton("##rail_set", bx, gearY, btnSz, net.liuhui.ai.hud.HudI18n.t("Settings & Scale", "设置与缩放"),
+        railIconButton("##rail_set", bx, gearY, btnSz, net.liuhui.ai.hud.HudI18n.t("Settings & Scale"),
                 "SETTINGS".equals(activeImGuiPopup), false, AiImGuiTheme.TEXT_PRIMARY, 0, s,
                 (cx, cy, r, col) -> AiImGuiTheme.drawIconSliders(dl, cx, cy, r, col, Math.max(1.2f, 1.5f * s)),
                 () -> activeImGuiPopup = "SETTINGS".equals(activeImGuiPopup) ? "" : "SETTINGS");
@@ -709,8 +752,8 @@ public final class AiImGuiStudio {
             if (avHov) {
                 String pName = resolveProfilePlayerName(st);
                 setTooltipSafe(displayText(st.isConnected()
-                        ? (pName + net.liuhui.ai.hud.HudI18n.t(" · Click to view profile", " · 点击查看个人详情"))
-                        : net.liuhui.ai.hud.HudI18n.t("Disconnected · Click for details", "未连接服务器 · 点击查看详情")));
+                        ? (pName + net.liuhui.ai.hud.HudI18n.t(" · Click to view profile"))
+                        : net.liuhui.ai.hud.HudI18n.t("Disconnected · Click for details")));
             }
         }
         // Crisp 1px vertical right structural border
@@ -773,8 +816,8 @@ public final class AiImGuiStudio {
         AiImGuiTheme.drawFrostedSurface(dl, hWinX0, hWinY0, w, h, isOverlay ? 14.0f * s : 0.0f,
                 AiImGuiTheme.withAlpha(AiImGuiTheme.SURF_1_SIDEBAR, 0xD8), 0,
                 ImGui.getIO().getDisplaySizeX(), ImGui.getIO().getDisplaySizeY(), isOverlay);
-        String domainLabel = st.getUiMode() == HarnessHudState.UiMode.HARNESS ? net.liuhui.ai.hud.HudI18n.t("Harness Sessions", "工程会话")
-                : (st.getUiMode() == HarnessHudState.UiMode.AGENT ? net.liuhui.ai.hud.HudI18n.t("Agent History", "驻守记录") : net.liuhui.ai.hud.HudI18n.t("Chat History", "对话历史"));
+        String domainLabel = st.getUiMode() == HarnessHudState.UiMode.HARNESS ? net.liuhui.ai.hud.HudI18n.t("Harness Sessions")
+                : (st.getUiMode() == HarnessHudState.UiMode.AGENT ? net.liuhui.ai.hud.HudI18n.t("Agent History") : net.liuhui.ai.hud.HudI18n.t("Chat History"));
         AiImGuiRuntime.get().pushBoldFont();
         ImGui.textUnformatted(domainLabel);
         AiImGuiRuntime.get().popFontSafe();
@@ -813,7 +856,7 @@ public final class AiImGuiStudio {
 
         if (!pinned.isEmpty()) {
             AiImGuiRuntime.get().pushCaptionFont();
-            textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Pinned", "已固定"));
+            textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Pinned"));
             AiImGuiRuntime.get().popFontSafe();
             for (HarnessHudState.SessionItem sess : pinned) {
                 renderSessionRow(st, sess, allowDelete, now, s, isOverlay);
@@ -821,7 +864,7 @@ public final class AiImGuiStudio {
             ImGui.dummy(0, 8.0f * s);
         }
         AiImGuiRuntime.get().pushCaptionFont();
-        textDisabledSafe(recent.isEmpty() && pinned.isEmpty() ? net.liuhui.ai.hud.HudI18n.t("No sessions yet", "暂无记录") : net.liuhui.ai.hud.HudI18n.t("Recent", "最近"));
+        textDisabledSafe(recent.isEmpty() && pinned.isEmpty() ? net.liuhui.ai.hud.HudI18n.t("No sessions yet") : net.liuhui.ai.hud.HudI18n.t("Recent"));
         AiImGuiRuntime.get().popFontSafe();
         for (HarnessHudState.SessionItem sess : recent) {
             renderSessionRow(st, sess, allowDelete, now, s, isOverlay);
@@ -832,10 +875,10 @@ public final class AiImGuiStudio {
         if (showPersonas) {
             ImGui.dummy(0, 4.0f * s);
             AiImGuiRuntime.get().pushCaptionFont();
-            textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Personas", "对话风格"));
+            textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Personas"));
             ImGui.sameLine(Math.max(80.0f, w - 74.0f * s));
             ImGui.beginDisabled(!st.canCreateCustomBot());
-            if (ghostTextPill(net.liuhui.ai.hud.HudI18n.t("+ New", "+ 新建"), false, AiImGuiTheme.ACCENT_CHAT, s)) {
+            if (ghostTextPill(net.liuhui.ai.hud.HudI18n.t("+ New"), false, AiImGuiTheme.ACCENT_CHAT, s)) {
                 botNameBuf.set("");
                 botStyleBuf.set("");
                 activeImGuiPopup = "CREATE_BOT";
@@ -855,7 +898,7 @@ public final class AiImGuiStudio {
                             rp.x + 2.0f * s + avSz, rp.y + 3.0f * s + avSz, 0, 0, 1, 1, 0xFFFFFFFF, avSz * 0.5f);
                 }
                 ImGui.setCursorPosX(ImGui.getCursorPosX() + avSz + 8.0f * s);
-                String pLabel = safeImGuiLabel(p.name()) + (p.custom() ? net.liuhui.ai.hud.HudI18n.t(" · Custom", " · 自定义") : "");
+                String pLabel = safeImGuiLabel(p.name()) + (p.custom() ? net.liuhui.ai.hud.HudI18n.t(" · Custom") : "");
                 float selW = Math.max(40.0f, ImGui.getContentRegionAvailX() - (p.custom() ? 38.0f * s : 0.0f));
                 if (active) ImGui.pushStyleColor(ImGuiCol.Header, AiImGuiTheme.SURF_HOVER_PILL);
                 if (ImGui.selectable(pLabel, active, 0, selW, avSz + 6.0f * s)) {
@@ -867,7 +910,7 @@ public final class AiImGuiStudio {
                     ImGui.sameLine(0, 4.0f * s);
                     boolean armed = st.isPendingDeleteBot(p.id(), now);
                     if (armed) ImGui.pushStyleColor(ImGuiCol.Button, AiImGuiTheme.withAlpha(AiImGuiTheme.STATE_ERR, 160));
-                    if (ImGui.button(armed ? net.liuhui.ai.hud.HudI18n.t("Confirm", "确认") : net.liuhui.ai.hud.HudI18n.t("Del", "删"))) {
+                    if (ImGui.button(armed ? net.liuhui.ai.hud.HudI18n.t("Confirm") : net.liuhui.ai.hud.HudI18n.t("Del"))) {
                         if (st.requestDeleteBotConfirm(p.id(), now)) HarnessNetworking.sendDeleteBot(p.id());
                     }
                     if (armed) ImGui.popStyleColor(1);
@@ -897,9 +940,9 @@ public final class AiImGuiStudio {
             boolean allowDelete, long now, float s, boolean isOverlay
     ) {
         ImGui.pushID("sess_" + sess.id());
-        String rawTitle = (sess.title() == null || sess.title().isBlank()) ? net.liuhui.ai.hud.HudI18n.t("New Chat", "新对话") : displayText(sess.title());
-        if (st.getUiMode() == HarnessHudState.UiMode.HARNESS && rawTitle.endsWith(net.liuhui.ai.hud.HudI18n.t("· New Chat", "· 新对话"))) {
-            rawTitle = net.liuhui.ai.hud.HudI18n.t("Ops Harness · New", "工程台 · 新会话");
+        String rawTitle = (sess.title() == null || sess.title().isBlank()) ? net.liuhui.ai.hud.HudI18n.t("New Chat") : displayText(sess.title());
+        if (st.getUiMode() == HarnessHudState.UiMode.HARNESS && rawTitle.endsWith(net.liuhui.ai.hud.HudI18n.t("· New Chat"))) {
+            rawTitle = net.liuhui.ai.hud.HudI18n.t("Ops Harness · New");
         }
         ImDrawList dl = ImGui.getWindowDrawList();
         ImVec2 rp = ImGui.getCursorScreenPos();
@@ -956,16 +999,16 @@ public final class AiImGuiStudio {
                 clipTextToWidth(rawTitle, Math.max(32.0f * s, avail - (txtX - rp.x) - rightReserved)));
 
         if (ImGui.beginPopup("ctx_" + sess.id())) {
-            if (ImGui.menuItem(sess.pinned() ? net.liuhui.ai.hud.HudI18n.t("Unpin", "取消固定") : net.liuhui.ai.hud.HudI18n.t("Pin to Top", "固定到顶部"))) {
+            if (ImGui.menuItem(sess.pinned() ? net.liuhui.ai.hud.HudI18n.t("Unpin") : net.liuhui.ai.hud.HudI18n.t("Pin to Top"))) {
                 HarnessNetworking.sendPinSession(sess.id(), !sess.pinned());
             }
-            if (ImGui.menuItem(net.liuhui.ai.hud.HudI18n.t("Rename...", "重命名..."))) {
+            if (ImGui.menuItem(net.liuhui.ai.hud.HudI18n.t("Rename..."))) {
                 renamingSessionId = sess.id();
                 renameBuf.set(rawTitle);
                 activeImGuiPopup = "RENAME";
                 openRenamePopupNextFrame = true;
             }
-            if (ImGui.menuItem(net.liuhui.ai.hud.HudI18n.t("Clear Session...", "清空本会话..."))) {
+            if (ImGui.menuItem(net.liuhui.ai.hud.HudI18n.t("Clear Session..."))) {
                 confirmSessionActionKind = "CLEAR";
                 confirmSessionId = sess.id();
                 confirmSessionTitle = rawTitle;
@@ -973,7 +1016,7 @@ public final class AiImGuiStudio {
             }
             ImGui.separator();
             ImGui.beginDisabled(!allowDelete);
-            if (ImGui.menuItem(net.liuhui.ai.hud.HudI18n.t("Delete Session...", "删除会话..."))) {
+            if (ImGui.menuItem(net.liuhui.ai.hud.HudI18n.t("Delete Session..."))) {
                 confirmSessionActionKind = "DELETE";
                 confirmSessionId = sess.id();
                 confirmSessionTitle = rawTitle;
@@ -1052,10 +1095,10 @@ public final class AiImGuiStudio {
         ImGui.sameLine(0, 8.0f * s);
         AiImGuiRuntime.get().pushCaptionFont();
         String sub = st.getUiMode() == HarnessHudState.UiMode.HARNESS
-                ? (st.isHarnessRestricted() ? net.liuhui.ai.hud.HudI18n.t("Restricted Harness · Read-Only & Proposals", "受限工程台 · 仅只读与提案") : net.liuhui.ai.hud.HudI18n.t("Ops & Diagnostics", "工程与运维总控"))
-                : (st.getUiMode() == HarnessHudState.UiMode.AGENT ? net.liuhui.ai.hud.HudI18n.t("Personal Agent", "私人代理")
+                ? (st.isHarnessRestricted() ? net.liuhui.ai.hud.HudI18n.t("Restricted Harness · Read-Only & Proposals") : net.liuhui.ai.hud.HudI18n.t("Ops & Diagnostics"))
+                : (st.getUiMode() == HarnessHudState.UiMode.AGENT ? net.liuhui.ai.hud.HudI18n.t("Personal Agent")
                 : (st.getUiMode() == HarnessHudState.UiMode.EPHEMERAL
-                    ? (st.getEphemeralTtlHours() == 0 ? net.liuhui.ai.hud.HudI18n.t("Ephemeral · Memory-Only", "无痕会话 · 纯内存零落盘") : (net.liuhui.ai.hud.HudI18n.t("Ephemeral · ", "无痕会话 · ") + st.getEphemeralTtlHours() + net.liuhui.ai.hud.HudI18n.t("h auto-purge", "h 自动清除")))
+                    ? (st.getEphemeralTtlHours() == 0 ? net.liuhui.ai.hud.HudI18n.t("Ephemeral · Memory-Only") : (net.liuhui.ai.hud.HudI18n.t("Ephemeral · ") + st.getEphemeralTtlHours() + net.liuhui.ai.hud.HudI18n.t("h auto-purge")))
                     : displayText(st.getActivePersonaNameOnly())));
         textDisabledSafe(sub);
         if (!st.isConnected()) {
@@ -1064,7 +1107,7 @@ public final class AiImGuiStudio {
                     AiImGuiTheme.redF(AiImGuiTheme.STATE_ERR),
                     AiImGuiTheme.greenF(AiImGuiTheme.STATE_ERR),
                     AiImGuiTheme.blueF(AiImGuiTheme.STATE_ERR),
-                    1.0f, net.liuhui.ai.hud.HudI18n.t("Disconnected", "未连接"));
+                    1.0f, net.liuhui.ai.hud.HudI18n.t("Disconnected"));
         }
         AiImGuiRuntime.get().popFontSafe();
 
@@ -1078,10 +1121,20 @@ public final class AiImGuiStudio {
         boolean canExport = st.canExportCurrentSession();
         AiImGuiRuntime.get().pushCaptionFont();
         if (!canExport) ImGui.beginDisabled(true);
-        if (ghostTextPill(net.liuhui.ai.hud.HudI18n.t("Export .md##tb_export", "导出 .md##tb_export"), false, accent, s) && canExport) {
-            String title = st.getOverview() != null && !st.getOverview().activeSessionTitle().isBlank()
-                    ? st.getOverview().activeSessionTitle()
-                    : (st.getUiMode().label() + net.liuhui.ai.hud.HudI18n.t("Chat", "对话"));
+        if (ghostTextPill(net.liuhui.ai.hud.HudI18n.t("Export .md##tb_export"), false, accent, s) && canExport) {
+            String activeSid = st.getActiveSessionId();
+            String title = "";
+            if (activeSid != null && !activeSid.isBlank()) {
+                for (HarnessHudState.SessionItem si : st.getSessions()) {
+                    if (activeSid.equals(si.id()) && si.title() != null && !si.title().isBlank()) {
+                        title = si.title();
+                        break;
+                    }
+                }
+            }
+            if (title.isBlank()) {
+                title = "ChunkHelm Session";
+            }
             var res = net.liuhui.ai.hud.HudChatExporter.exportSessionMarkdown(
                     LiuhuiAiHudClient.resolveGameRunDir(), title, st.getFeed(),
                     st.isEphemeralSessionActive(), System.currentTimeMillis());
@@ -1090,8 +1143,8 @@ public final class AiImGuiStudio {
         if (!canExport) ImGui.endDisabled();
         if (ImGui.isItemHovered(imgui.flag.ImGuiHoveredFlags.AllowWhenDisabled)) {
             setTooltipSafe(canExport
-                    ? net.liuhui.ai.hud.HudI18n.t("Export this session to local Markdown (liuhui-ai-exports/)", "导出当前标准对话到本地 Markdown（liuhui-ai-exports/）")
-                    : net.liuhui.ai.hud.HudI18n.t("Export is disabled in Ephemeral mode", "临时创意模式禁止导出对话（防外泄保护）"));
+                    ? net.liuhui.ai.hud.HudI18n.t("Export this session to local Markdown (liuhui-ai-exports/)")
+                    : net.liuhui.ai.hud.HudI18n.t("Export is disabled in Ephemeral mode"));
         }
         AiImGuiRuntime.get().popFontSafe();
 
@@ -1100,9 +1153,10 @@ public final class AiImGuiStudio {
                 (cx, cy, r, col) -> AiImGuiTheme.drawIconPin(dl, cx, cy, r, st.isPinnedMiniHud(),
                         st.isPinnedMiniHud() ? AiImGuiTheme.ACCENT_HARNESS : col, Math.max(1.2f, 1.4f * s)))) {
             st.togglePinnedMiniHud();
-            st.setStatusNotice(st.isPinnedMiniHud() ? net.liuhui.ai.hud.HudI18n.t("Mini monitor pinned (Ctrl+P)", "已固定迷你监控窗 (Ctrl+P)") : net.liuhui.ai.hud.HudI18n.t("Mini monitor unpinned", "已取消固定迷你监控窗"), 2_000L);
+            LiuhuiAiHudClient.savePreferences();
+            st.setStatusNotice(st.isPinnedMiniHud() ? net.liuhui.ai.hud.HudI18n.t("Mini monitor pinned (Ctrl+P)") : net.liuhui.ai.hud.HudI18n.t("Mini monitor unpinned"), 2_000L);
         }
-        if (ImGui.isItemHovered()) setTooltipSafe(net.liuhui.ai.hud.HudI18n.t("Pin Mini Monitor (Ctrl+P)", "固定迷你监控窗 (Ctrl+P)"));
+        if (ImGui.isItemHovered()) setTooltipSafe(net.liuhui.ai.hud.HudI18n.t("Pin Mini Monitor (Ctrl+P)"));
 
         if (hasRightRailBtn) {
             ImGui.sameLine(0, 4.0f * s);
@@ -1117,7 +1171,7 @@ public final class AiImGuiStudio {
                     st.toggleCompactRightDrawerOpen();
                 }
             }
-            if (ImGui.isItemHovered()) setTooltipSafe(open ? net.liuhui.ai.hud.HudI18n.t("Hide Inspector", "收起右侧栏") : net.liuhui.ai.hud.HudI18n.t("Open Inspector", "展开右侧栏"));
+            if (ImGui.isItemHovered()) setTooltipSafe(open ? net.liuhui.ai.hud.HudI18n.t("Hide Inspector") : net.liuhui.ai.hud.HudI18n.t("Open Inspector"));
         }
         ImGui.sameLine(0, 4.0f * s);
         if (ghostIconButton("##tb_full", btnSz,
@@ -1125,14 +1179,14 @@ public final class AiImGuiStudio {
             st.toggleFullscreenMode();
             LiuhuiAiHudClient.savePreferences();
         }
-        if (ImGui.isItemHovered()) setTooltipSafe(st.isFullscreenMode() ? net.liuhui.ai.hud.HudI18n.t("Dock Side Panel", "切换为侧栏") : net.liuhui.ai.hud.HudI18n.t("Fullscreen", "切换为全屏"));
+        if (ImGui.isItemHovered()) setTooltipSafe(st.isFullscreenMode() ? net.liuhui.ai.hud.HudI18n.t("Dock Side Panel") : net.liuhui.ai.hud.HudI18n.t("Fullscreen"));
         ImGui.sameLine(0, 4.0f * s);
         if (ghostIconButton("##tb_close", btnSz,
                 (cx, cy, r, col) -> AiImGuiTheme.drawIconClose(dl, cx, cy, r, col, Math.max(1.3f, 1.6f * s)))) {
             class_310 c = class_310.method_1551();
             if (c != null) c.method_1507(null);
         }
-        if (ImGui.isItemHovered()) setTooltipSafe(net.liuhui.ai.hud.HudI18n.t("Close (Esc)", "关闭 (Esc)"));
+        if (ImGui.isItemHovered()) setTooltipSafe(net.liuhui.ai.hud.HudI18n.t("Close (Esc)"));
 
         // Crisp 1px bottom structural hairline directly under TopBar
         float tbX = ImGui.getWindowPosX();
@@ -1216,11 +1270,13 @@ public final class AiImGuiStudio {
                 renderLiveStreamingBlock(st, contentW, s, now, dt);
                 ImGui.dummy(0, 14.0f * s);
             }
+        }
 
-            if (feed.size() != lastFeedSize) {
-                if (nearBottom || lastFeedSize < 0) scrollFeedToBottomNextFrame = true;
-                lastFeedSize = feed.size();
-            }
+        // V5.7.5 R2: Auto-scroll across ALL domains (including AGENT mode!) when new feed items arrive
+        List<HarnessHudState.FeedEntry> curFeed = st.getFeed();
+        if (curFeed.size() != lastFeedSize) {
+            if (nearBottom || lastFeedSize < 0) scrollFeedToBottomNextFrame = true;
+            lastFeedSize = curFeed.size();
         }
 
         ImGui.popTextWrapPos();
@@ -1235,12 +1291,12 @@ public final class AiImGuiStudio {
         ImGui.endChild();
         ImGui.popStyleColor(1);
 
-        // V5.4 UX Fix: Render floating "↓ 回到最新" pill inside its OWN borderless top-level ImGui window
-        // so ##FeedScroll never intercepts clicks (fixes "假按键" bug)!
+        // V5.4 UX Fix: Render floating "↓ " pill inside its OWN borderless top-level ImGui window
+        // so ##FeedScroll never intercepts clicks (fixes "" bug)!
         if (!nearBottom && !hasOpenPopup()) {
             ImVec2 feedBottomLeft = ImGui.getCursorScreenPos();
             int cnt = st.getUnseenCountForMode(st.getUiMode());
-            String pillLbl = cnt > 0 ? ("↓ " + cnt + net.liuhui.ai.hud.HudI18n.t(" new items", " 条新动态")) : net.liuhui.ai.hud.HudI18n.t("↓ Back to Latest", "↓ 回到最新");
+            String pillLbl = cnt > 0 ? ("↓ " + cnt + net.liuhui.ai.hud.HudI18n.t(" new items")) : net.liuhui.ai.hud.HudI18n.t("↓ Back to Latest");
             AiImGuiRuntime.get().pushCaptionFont();
             float pw = ImGui.calcTextSize(pillLbl).x + 28.0f * s;
             float ph = 28.0f * s;
@@ -1294,31 +1350,31 @@ public final class AiImGuiStudio {
         ImGui.setCursorPosY(ImGui.getCursorPosY() + 3.0f * s);
         AiImGuiRuntime.get().pushTitleFont();
         String hero = st.getUiMode() == HarnessHudState.UiMode.HARNESS
-                ? net.liuhui.ai.hud.HudI18n.t("ChunkHelm Ops & Architecture Studio", "ChunkHelm 工程与运维工作台")
-                : (net.liuhui.ai.hud.HudI18n.t("Hello, ", "你好，") + displayText(st.getActivePersonaNameOnly()));
+                ? net.liuhui.ai.hud.HudI18n.t("ChunkHelm Ops & Architecture Studio")
+                : (net.liuhui.ai.hud.HudI18n.t("Hello, ") + displayText(st.getActivePersonaNameOnly()));
         ImGui.textUnformatted(hero);
         AiImGuiRuntime.get().popFontSafe();
 
         ImGui.dummy(0, 4.0f * s);
         AiImGuiRuntime.get().pushCaptionFont();
         textDisabledSafe(st.getUiMode() == HarnessHudState.UiMode.HARNESS
-                ? net.liuhui.ai.hud.HudI18n.t("Read-only diagnostics, FAWE preflight, diff approval cards, and rollback audit", "支持只读性能排障、建筑选区体检、红绿差异审批与可回滚审计")
-                : net.liuhui.ai.hud.HudI18n.t("Ask anything or pick a quick starter below", "随便问点什么，或者点击下方快捷卡片直接开始"));
+                ? net.liuhui.ai.hud.HudI18n.t("Read-only diagnostics, FAWE preflight, diff approval cards, and rollback audit")
+                : net.liuhui.ai.hud.HudI18n.t("Ask anything or pick a quick starter below"));
         AiImGuiRuntime.get().popFontSafe();
 
         ImGui.dummy(0, 18.0f * s);
         String[][] cards = st.getUiMode() == HarnessHudState.UiMode.HARNESS
                 ? new String[][]{
-                        {net.liuhui.ai.hud.HudI18n.t("Server TPS & Lag Hotspots", "全服 TPS 与卡顿热点"), net.liuhui.ai.hud.HudI18n.t("Inspect MSPT and overloaded chunks", "排查当前主线程耗时与高负载区块"), net.liuhui.ai.hud.HudI18n.t("Check Server TPS & Hotspots", "检查全服 TPS 与卡顿热点")},
-                        {net.liuhui.ai.hud.HudI18n.t("Inspect FAWE Selection", "FAWE 建筑选区体检"), net.liuhui.ai.hud.HudI18n.t("Analyze block composition, entities & safety limits", "统计选区方块组成、实体数与安全限额"), net.liuhui.ai.hud.HudI18n.t("Inspect current FAWE selection", "体检当前 FAWE 建筑选区")},
-                        {net.liuhui.ai.hud.HudI18n.t("Recent Plugin Errors", "最近插件报错摘要"), net.liuhui.ai.hud.HudI18n.t("Summarize recent console exceptions & root causes", "聚合控制台最新异常堆栈与定位建议"), net.liuhui.ai.hud.HudI18n.t("Recent Plugin Errors", "查看最近插件报错摘要")},
-                        {net.liuhui.ai.hud.HudI18n.t("Scan Nearby Chunk Entities", "脚下区块实体巡检"), net.liuhui.ai.hud.HudI18n.t("Scan nearby dense mobs, armor stands & displays", "扫描附近高密度生物、盔甲架与展示框"), net.liuhui.ai.hud.HudI18n.t("Inspect entities in nearby chunks", "检查我当前脚下区块实体")}
+                        {net.liuhui.ai.hud.HudI18n.t("Server TPS & Lag Hotspots"), net.liuhui.ai.hud.HudI18n.t("Inspect MSPT and overloaded chunks"), net.liuhui.ai.hud.HudI18n.t("Check Server TPS & Hotspots")},
+                        {net.liuhui.ai.hud.HudI18n.t("Inspect FAWE Selection"), net.liuhui.ai.hud.HudI18n.t("Analyze block composition, entities & safety limits"), net.liuhui.ai.hud.HudI18n.t("Inspect current FAWE selection")},
+                        {net.liuhui.ai.hud.HudI18n.t("Recent Plugin Errors"), net.liuhui.ai.hud.HudI18n.t("Summarize recent console exceptions & root causes"), net.liuhui.ai.hud.HudI18n.t("Recent Plugin Errors")},
+                        {net.liuhui.ai.hud.HudI18n.t("Scan Nearby Chunk Entities"), net.liuhui.ai.hud.HudI18n.t("Scan nearby dense mobs, armor stands & displays"), net.liuhui.ai.hud.HudI18n.t("Inspect entities in nearby chunks")}
                 }
                 : new String[][]{
-                        {net.liuhui.ai.hud.HudI18n.t("Nearby Warps & Landmarks", "附近地标与传送点"), net.liuhui.ai.hud.HudI18n.t("Recommend nearby warps and landmarks", "推荐当前位置周边地标与路线"), net.liuhui.ai.hud.HudI18n.t("What public warps or landmarks are available nearby?", "附近有哪些公共地标或传送点？")},
-                        {net.liuhui.ai.hud.HudI18n.t("Building & Plot Tips", "建造与地皮指南"), net.liuhui.ai.hud.HudI18n.t("Explore server tips, warps, and builder guides", "查看服务器玩法、地标与建造指南"), net.liuhui.ai.hud.HudI18n.t("How do I claim a plot and start building?", "如何领取地皮并开始建造？")},
-                        {net.liuhui.ai.hud.HudI18n.t("Server Rules & Commands", "服务器规则与指令"), net.liuhui.ai.hud.HudI18n.t("Quick overview of server rules, spawn & warps", "查看服务器规则、主城与常用地标"), net.liuhui.ai.hud.HudI18n.t("What are the server rules and basic commands?", "服务器基础规则和常用指令有哪些？")},
-                        {net.liuhui.ai.hud.HudI18n.t("Set Daily 20:00 Reminder", "设定每日 20:00 提醒"), net.liuhui.ai.hud.HudI18n.t("Create a zero-LLM scheduled reminder", "创建零模型消耗的个人定时提醒任务"), net.liuhui.ai.hud.HudI18n.t("Schedule a daily 20:00 reminder for me", "帮我设一个每天 20:00 的提醒")}
+                        {net.liuhui.ai.hud.HudI18n.t("Nearby Warps & Landmarks"), net.liuhui.ai.hud.HudI18n.t("Recommend nearby warps and landmarks"), net.liuhui.ai.hud.HudI18n.t("What public warps or landmarks are available nearby?")},
+                        {net.liuhui.ai.hud.HudI18n.t("Building & Plot Tips"), net.liuhui.ai.hud.HudI18n.t("Explore server tips, warps, and builder guides"), net.liuhui.ai.hud.HudI18n.t("How do I claim a plot and start building?")},
+                        {net.liuhui.ai.hud.HudI18n.t("Server Rules & Commands"), net.liuhui.ai.hud.HudI18n.t("Quick overview of server rules, spawn & warps"), net.liuhui.ai.hud.HudI18n.t("What are the server rules and basic commands?")},
+                        {net.liuhui.ai.hud.HudI18n.t("Set Daily 20:00 Reminder"), net.liuhui.ai.hud.HudI18n.t("Create a zero-LLM scheduled reminder"), net.liuhui.ai.hud.HudI18n.t("Schedule a daily 20:00 reminder for me")}
                 };
 
         float gap = 10.0f * s;
@@ -1366,10 +1422,10 @@ public final class AiImGuiStudio {
         int unread = st.getAgentUnreadCount();
         int taskCount = st.getAgentTasks().size();
         String warmMsg = unread > 0
-                ? (net.liuhui.ai.hud.HudI18n.t("Just noticed ", "我刚帮你留意到 ") + unread + net.liuhui.ai.hud.HudI18n.t(" unread updates, plus ", " 条未读动态，还有 ") + taskCount + net.liuhui.ai.hud.HudI18n.t(" scheduled tasks are running quietly. Take a look?", " 个驻守任务在默默跑着，先看看下面这几件？"))
+                ? (net.liuhui.ai.hud.HudI18n.t("Just noticed ") + unread + net.liuhui.ai.hud.HudI18n.t(" unread updates, plus ") + taskCount + net.liuhui.ai.hud.HudI18n.t(" scheduled tasks are running quietly. Take a look?"))
                 : (taskCount > 0
-                ? (net.liuhui.ai.hud.HudI18n.t("Everything is on track — your ", "现在一切井井有条，你的 ") + taskCount + net.liuhui.ai.hud.HudI18n.t(" reminders are running smoothly. Need anything else?", " 个驻守提醒都在正常运行。有新安排随时交代给我～"))
-                : net.liuhui.ai.hud.HudI18n.t("All quiet today with no active tasks yet. Want me to set up a daily reminder or plan your session?", "今天很清静，还没有挂起的定时任务。要不要我先帮你定一个每日提醒，或者聊聊今天打算做什么？"));
+                ? (net.liuhui.ai.hud.HudI18n.t("Everything is on track — your ") + taskCount + net.liuhui.ai.hud.HudI18n.t(" reminders are running smoothly. Need anything else?"))
+                : net.liuhui.ai.hud.HudI18n.t("All quiet today with no active tasks yet. Want me to set up a daily reminder or plan your session?"));
 
         // Warm Proactive Agent Welcome & Briefing Card (SURF_3_CARD + 1px CARD_BORDER + 3px left indigo accent bar)
         ImGui.pushStyleColor(ImGuiCol.ChildBg, AiImGuiTheme.SURF_3_CARD);
@@ -1379,7 +1435,7 @@ public final class AiImGuiStudio {
                 ImGuiChildFlags.AutoResizeY | ImGuiChildFlags.AlwaysUseWindowPadding, ImGuiWindowFlags.NoScrollbar);
         ImDrawList bdl = ImGui.getWindowDrawList();
 
-        // Header row: Custom Agent Avatar (or Spark fallback) + "流徽驻守代理" + live green status pill "在线 · 零模型待命"
+        // Header row: Custom Agent Avatar (or Spark fallback) + "" + live green status pill " · "
         ImVec2 hp = ImGui.getCursorScreenPos();
         float badgeSz = Math.round(28.0f * s);
         int customBannerAv = AiImGuiRuntime.get().getCustomAgentAvatarTextureId(st.getCustomAgentAvatarPath());
@@ -1398,13 +1454,13 @@ public final class AiImGuiStudio {
 
         float nameX = hp.x + badgeSz + 10.0f * s;
         AiImGuiRuntime.get().pushBoldFont();
-        ImVec2 nameSz = ImGui.calcTextSize(net.liuhui.ai.hud.HudI18n.t("ChunkHelm Agent", "ChunkHelm 驻守代理"));
-        bdl.addText(nameX, hp.y + (badgeSz - nameSz.y) * 0.5f, AiImGuiTheme.TEXT_PRIMARY, net.liuhui.ai.hud.HudI18n.t("ChunkHelm Agent", "ChunkHelm 驻守代理"));
+        ImVec2 nameSz = ImGui.calcTextSize(net.liuhui.ai.hud.HudI18n.t("ChunkHelm Agent"));
+        bdl.addText(nameX, hp.y + (badgeSz - nameSz.y) * 0.5f, AiImGuiTheme.TEXT_PRIMARY, net.liuhui.ai.hud.HudI18n.t("ChunkHelm Agent"));
         AiImGuiRuntime.get().popFontSafe();
 
         // Online green status pill
         AiImGuiRuntime.get().pushCaptionFont();
-        String statusTxt = net.liuhui.ai.hud.HudI18n.t("Online · Zero-LLM Ready", "在线 · 零模型待命");
+        String statusTxt = net.liuhui.ai.hud.HudI18n.t("Online · Zero-LLM Ready");
         ImVec2 stSz = ImGui.calcTextSize(statusTxt);
         float pillW = stSz.x + 24.0f * s;
         float pillH = Math.max(20.0f * s, stSz.y + 6.0f * s);
@@ -1424,17 +1480,17 @@ public final class AiImGuiStudio {
 
         // Proactive greeting headline (V5.6.0: server dynamic personalized greeting when available!)
         AiImGuiRuntime.get().pushTitleFont();
-        ImGui.textUnformatted(timeGreeting + net.liuhui.ai.hud.HudI18n.t(", ", "，") + playerName + net.liuhui.ai.hud.HudI18n.t("!", "！"));
+        ImGui.textUnformatted(timeGreeting + net.liuhui.ai.hud.HudI18n.t(", ") + playerName + net.liuhui.ai.hud.HudI18n.t("!"));
         AiImGuiRuntime.get().popFontSafe();
 
         ImGui.dummy(0, 4.0f * s);
         String dynamicAgentGreet = st.getAgentGreeting();
         String shownWarmMsg = (dynamicAgentGreet != null && !dynamicAgentGreet.isBlank()) ? dynamicAgentGreet : warmMsg;
-        textColoredSafe(
+        textColoredWrappedAtWidthSafe(
                 AiImGuiTheme.redF(AiImGuiTheme.TEXT_SECONDARY),
                 AiImGuiTheme.greenF(AiImGuiTheme.TEXT_SECONDARY),
                 AiImGuiTheme.blueF(AiImGuiTheme.TEXT_SECONDARY),
-                1.0f, displayText(shownWarmMsg));
+                1.0f, displayText(shownWarmMsg), Math.max(80.0f, contentW - 40.0f * s));
         ImGui.endChild();
         ImDrawList outerDl = ImGui.getWindowDrawList();
         float x0 = ImGui.getItemRectMinX();
@@ -1460,10 +1516,10 @@ public final class AiImGuiStudio {
         if (feed.isEmpty()) {
             // 2x2 Clickable Quick-Starter Action Cards right below welcome card
             String[][] starters = {
-                    {net.liuhui.ai.hud.HudI18n.t("Set Daily 20:00 Reminder", "定个每天 20:00 提醒"), net.liuhui.ai.hud.HudI18n.t("Zero-LLM scheduled reminders delivered right on time", "零模型消耗定时提醒，准点推送给你"), net.liuhui.ai.hud.HudI18n.t("Remind me every day at 20:00", "帮我定个每天 20:00 的提醒")},
-                    {net.liuhui.ai.hud.HudI18n.t("Server Status", "查看当前服务器状态"), net.liuhui.ai.hud.HudI18n.t("Check online players, TPS, and server health", "快速了解在线人数、TPS 与运行健康度"), net.liuhui.ai.hud.HudI18n.t("Check current server status", "帮我查看当前服务器状态")},
-                    {net.liuhui.ai.hud.HudI18n.t("Save a quick to-do note", "帮我记一条待办备忘"), net.liuhui.ai.hud.HudI18n.t("Jot down a build plan or personal to-do", "随手记下建造计划或待处理事项"), net.liuhui.ai.hud.HudI18n.t("Remember this to-do note: ", "帮我记一条待办备忘：")},
-                    {net.liuhui.ai.hud.HudI18n.t("What warps or places should I visit?", "有哪些值得逛的公共地标？"), net.liuhui.ai.hud.HudI18n.t("Find nearby warps and points of interest", "查看当前位置周边地标与传送点"), net.liuhui.ai.hud.HudI18n.t("What warps or places should I visit?", "有哪些值得逛的公共地标？")}
+                    {net.liuhui.ai.hud.HudI18n.t("Set Daily 20:00 Reminder"), net.liuhui.ai.hud.HudI18n.t("Zero-LLM scheduled reminders delivered right on time"), net.liuhui.ai.hud.HudI18n.t("Remind me every day at 20:00")},
+                    {net.liuhui.ai.hud.HudI18n.t("Server Status"), net.liuhui.ai.hud.HudI18n.t("Check online players, TPS, and server health"), net.liuhui.ai.hud.HudI18n.t("Check current server status")},
+                    {net.liuhui.ai.hud.HudI18n.t("Save a quick to-do note"), net.liuhui.ai.hud.HudI18n.t("Jot down a build plan or personal to-do"), net.liuhui.ai.hud.HudI18n.t("Remember this to-do note: ")},
+                    {net.liuhui.ai.hud.HudI18n.t("What warps or places should I visit?"), net.liuhui.ai.hud.HudI18n.t("Find nearby warps and points of interest"), net.liuhui.ai.hud.HudI18n.t("What warps or places should I visit?")}
             };
             float gap = 10.0f * s;
             boolean twoCols = contentW >= 420.0f * s;
@@ -1505,7 +1561,7 @@ public final class AiImGuiStudio {
         } else {
             for (HarnessHudState.FeedEntry entry : feed) {
                 if (entry.isUser()) renderUserBubble(class_310.method_1551(), entry, contentW, s, now);
-                else renderAssistantEntry(class_310.method_1551(), st, entry, contentW, s, now, 0.016f);
+                else renderAssistantEntry(class_310.method_1551(), st, entry, contentW, s, now, dt);
                 ImGui.dummy(0, 16.0f * s);
             }
         }
@@ -1528,15 +1584,15 @@ public final class AiImGuiStudio {
                 }
             }
         } catch (Throwable ignored) {}
-        return net.liuhui.ai.hud.HudI18n.t("Companion", "伙伴");
+        return net.liuhui.ai.hud.HudI18n.t("Companion");
     }
 
     private static String resolveTimeOfDayGreeting(int hour) {
-        if (hour >= 5 && hour <= 10) return net.liuhui.ai.hud.HudI18n.t("Good morning", "早上好");
-        if (hour >= 11 && hour <= 13) return net.liuhui.ai.hud.HudI18n.t("Good midday", "中午好");
-        if (hour >= 14 && hour <= 17) return net.liuhui.ai.hud.HudI18n.t("Good afternoon", "下午好");
-        if (hour >= 18 && hour <= 22) return net.liuhui.ai.hud.HudI18n.t("Good evening", "晚上好");
-        return net.liuhui.ai.hud.HudI18n.t("Good evening", "夜深了");
+        if (hour >= 5 && hour <= 10) return net.liuhui.ai.hud.HudI18n.t("Good morning");
+        if (hour >= 11 && hour <= 13) return net.liuhui.ai.hud.HudI18n.t("Good midday");
+        if (hour >= 14 && hour <= 17) return net.liuhui.ai.hud.HudI18n.t("Good afternoon");
+        if (hour >= 18 && hour <= 22) return net.liuhui.ai.hud.HudI18n.t("Good evening");
+        return net.liuhui.ai.hud.HudI18n.t("Good evening");
     }
 
     private static void renderUserBubble(
@@ -1556,7 +1612,7 @@ public final class AiImGuiStudio {
         ImGui.pushStyleVar(ImGuiStyleVar.WindowPadding, 14.0f * s, 10.0f * s);
         ImGui.beginChild("##u_" + entry.id(), bw, 0.0f,
                 ImGuiChildFlags.AutoResizeY | ImGuiChildFlags.AlwaysUseWindowPadding, ImGuiWindowFlags.NoScrollbar);
-        textWrappedSafe(txt);
+        textWrappedAtWidthSafe(txt, Math.max(60.0f, bw - hPad));
         ImGui.endChild();
         ImGui.getWindowDrawList().addRect(
                 ImGui.getItemRectMinX(), ImGui.getItemRectMinY(),
@@ -1569,7 +1625,7 @@ public final class AiImGuiStudio {
         ImGui.dummy(0, 4.0f * s);
         AiImGuiRuntime.get().pushCaptionFont();
         boolean copied = (copiedEntryId == entry.id() && now < copiedExpireMs);
-        String copyVisible = copied ? net.liuhui.ai.hud.HudI18n.t("✓ Copied", "✓ 已复制") : net.liuhui.ai.hud.HudI18n.t("Copy", "复制");
+        String copyVisible = copied ? net.liuhui.ai.hud.HudI18n.t("✓ Copied") : net.liuhui.ai.hud.HudI18n.t("Copy");
         float pillW = ImGui.calcTextSize(copyVisible).x + 18.0f * s;
         ImGui.setCursorPosX(startX + Math.max(0.0f, contentW - pillW));
         if (ghostTextPill(copyVisible + "##ucp_" + entry.id(), copied, AiImGuiTheme.STATE_OK, s)) {
@@ -1596,7 +1652,7 @@ public final class AiImGuiStudio {
             hdl.addCircleFilled(hp.x + avSz * 0.5f, hp.y + avSz * 0.5f, avSz * 0.5f,
                     AiImGuiTheme.withAlpha(AiImGuiTheme.ACCENT_HARNESS, 36), 20);
             AiImGuiTheme.drawIconHarnessBolt(hdl, hp.x + avSz * 0.5f, hp.y + avSz * 0.5f, avSz * 0.30f, AiImGuiTheme.ACCENT_HARNESS);
-            senderLabel = net.liuhui.ai.hud.HudI18n.t("ChunkHelm Studio", "ChunkHelm 工程台");
+            senderLabel = net.liuhui.ai.hud.HudI18n.t("ChunkHelm Studio");
         } else if (isAgentDomain) {
             int customAv = AiImGuiRuntime.get().getCustomAgentAvatarTextureId(st.getCustomAgentAvatarPath());
             if (customAv > 0) {
@@ -1607,7 +1663,7 @@ public final class AiImGuiStudio {
                         AiImGuiTheme.withAlpha(AiImGuiTheme.ACCENT_AGENT, 36), 20);
                 AiImGuiTheme.drawIconAgentSpark(hdl, hp.x + avSz * 0.5f, hp.y + avSz * 0.5f, avSz * 0.30f, AiImGuiTheme.ACCENT_AGENT);
             }
-            senderLabel = net.liuhui.ai.hud.HudI18n.t("ChunkHelm Agent", "ChunkHelm 驻守代理");
+            senderLabel = net.liuhui.ai.hud.HudI18n.t("ChunkHelm Agent");
         } else {
             int texId = AiImGuiRuntime.get().getAvatarTextureId(entry.personaId());
             if (texId > 0) {
@@ -1681,7 +1737,7 @@ public final class AiImGuiStudio {
         }
         if (hasPrefix) ImGui.sameLine(0, 8.0f * s);
         boolean copied = (copiedEntryId == entry.id() && now < copiedExpireMs);
-        if (ghostTextPill(copied ? net.liuhui.ai.hud.HudI18n.t("✓ Copied", "✓ 已复制") : net.liuhui.ai.hud.HudI18n.t("Copy", "复制"), copied, AiImGuiTheme.STATE_OK, s)) {
+        if (ghostTextPill(copied ? net.liuhui.ai.hud.HudI18n.t("✓ Copied") : net.liuhui.ai.hud.HudI18n.t("Copy"), copied, AiImGuiTheme.STATE_OK, s)) {
             copyToClipboard(client, entry.text());
             copiedEntryId = entry.id();
             copiedExpireMs = now + 2_000L;
@@ -1725,13 +1781,13 @@ public final class AiImGuiStudio {
         if (entry.isError() && !entry.retryQuestion().isEmpty()) {
             ImGui.dummy(0, 6.0f * s);
             boolean retryRo = HarnessHudState.resolveRetryReadOnly(st.getUiMode(), st.isApprovalMode(), entry.readOnly());
-            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Retry##retry_", "重试此问题##retry_") + entry.id())) {
+            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Retry##retry_") + entry.id())) {
                 HarnessNetworking.sendAskWithOverride(entry.retryQuestion(), retryRo, "", entry.sessionId());
             }
             for (int si = 0; si < entry.suggestedModels().size(); si++) {
                 HarnessHudState.SuggestedModelItem sm = entry.suggestedModels().get(si);
                 ImGui.sameLine(0, 6.0f * s);
-                if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Retry with ", "换用 ") + safeImGuiLabel(sm.label()) + "##sm_" + entry.id() + "_" + si)) {
+                if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Retry with ") + safeImGuiLabel(sm.label()) + "##sm_" + entry.id() + "_" + si)) {
                     HarnessNetworking.sendAskWithOverride(entry.retryQuestion(), retryRo, sm.id(), entry.sessionId());
                 }
             }
@@ -1754,7 +1810,7 @@ public final class AiImGuiStudio {
             AiImGuiRuntime.get().pushCaptionFont();
             double secs = st.getLiveElapsedMs(now) / 1000.0;
             String lbl = String.format(Locale.US, "%.1fs · %s", secs,
-                    displayText(st.getStageText().isBlank() ? net.liuhui.ai.hud.HudI18n.t("Thinking...", "正在生成...") : st.getStageText()));
+                    displayText(st.getStageText().isBlank() ? net.liuhui.ai.hud.HudI18n.t("Thinking...") : st.getStageText()));
             ImDrawList dl = ImGui.getWindowDrawList();
             ImVec2 p = ImGui.getCursorScreenPos();
             float pulse = 0.45f + 0.55f * (float) Math.sin(now * 0.008);
@@ -1807,8 +1863,8 @@ public final class AiImGuiStudio {
                 while (end < n) {
                     char c = line.charAt(end);
                     if (Character.isWhitespace(c) || c == '<' || c == '>' || c == '"' || c == '\''
-                            || c == '`' || c == ')' || c == ']' || c == '，' || c == '。' || c == '；'
-                            || c == '！' || c == '？' || c == '）' || c == '】' || c == '》') {
+                            || c == '`' || c == ')' || c == ']' || c == '\uFF0C' || c == '\u3002' || c == '\uFF1B'
+                            || c == '\uFF01' || c == '\uFF1F' || c == '\uFF09' || c == '\u3011' || c == '\u300B') {
                         break;
                     }
                     end++;
@@ -1858,7 +1914,7 @@ public final class AiImGuiStudio {
                     continue;
                 }
             }
-            // 5. Bare /command at word boundary (e.g. "输入 /minecraft:kill @e[type=spider]。")
+            // 5. Bare /command at word boundary (e.g. " /minecraft:kill @e[type=spider]")
             if (line.charAt(i) == '/' && isCommandBoundaryBefore(line, i) && i + 1 < n && isCommandHeadChar(line.charAt(i + 1))) {
                 int end = scanBareCommandEnd(line, i);
                 if (end > i + 1) {
@@ -1902,8 +1958,8 @@ public final class AiImGuiStudio {
     private static boolean isCommandBoundaryBefore(String line, int idx) {
         if (idx <= 0) return true;
         char prev = line.charAt(idx - 1);
-        return Character.isWhitespace(prev) || prev == '：' || prev == ':' || prev == '（' || prev == '('
-                || prev == '「' || prev == '“' || prev == '、' || prev == '，';
+        return Character.isWhitespace(prev) || prev == '\uFF1A' || prev == ':' || prev == '\uFF08' || prev == '('
+                || prev == '\u300C' || prev == '“' || prev == '\u3001' || prev == '\uFF0C';
     }
 
     private static boolean isCommandHeadChar(char c) {
@@ -1936,8 +1992,8 @@ public final class AiImGuiStudio {
                 char c = line.charAt(tokEnd);
                 if (c == '[' || c == '{') bracketDepth++;
                 else if (c == ']' || c == '}') bracketDepth = Math.max(0, bracketDepth - 1);
-                if (bracketDepth == 0 && (Character.isWhitespace(c) || c == '，' || c == '。'
-                        || c == '；' || c == '！' || c == '？' || c == '）' || c == ')' || c == '」'
+                if (bracketDepth == 0 && (Character.isWhitespace(c) || c == '\uFF0C' || c == '\u3002'
+                        || c == '\uFF1B' || c == '\uFF01' || c == '\uFF1F' || c == '\uFF09' || c == ')' || c == '\u300D'
                         || c == '”' || c == '`' || c == ',')) {
                     break;
                 }
@@ -2022,26 +2078,26 @@ public final class AiImGuiStudio {
                 String hdr = line.replaceFirst("^#{1,3}\\s+", "").replace("**", "");
                 ImGui.dummy(0, 4.0f * s);
                 AiImGuiRuntime.get().pushBoldFont();
-                textWrappedSafe(hdr);
+                textWrappedAtWidthSafe(hdr, contentW);
                 AiImGuiRuntime.get().popFontSafe();
-            } else if (line.startsWith(net.liuhui.ai.hud.HudI18n.t("[Fallback]", "[切源]")) || line.startsWith(net.liuhui.ai.hud.HudI18n.t("[Notice]", "[提示]")) || line.contains(net.liuhui.ai.hud.HudI18n.t("[Blocked by Guardrail]", "[安全护栏已拦截]"))) {
+            } else if (line.startsWith(net.liuhui.ai.hud.HudI18n.t("[Fallback]")) || line.startsWith(net.liuhui.ai.hud.HudI18n.t("[Notice]")) || line.contains(net.liuhui.ai.hud.HudI18n.t("[Blocked by Guardrail]"))) {
                 AiImGuiRuntime.get().pushCaptionFont();
-                int bannerCol = line.contains(net.liuhui.ai.hud.HudI18n.t("[Blocked by Guardrail]", "[安全护栏已拦截]")) ? AiImGuiTheme.ACCENT_GOLD_GATE : AiImGuiTheme.STATE_WARN;
-                textColoredSafe(
+                int bannerCol = line.contains(net.liuhui.ai.hud.HudI18n.t("[Blocked by Guardrail]")) ? AiImGuiTheme.ACCENT_GOLD_GATE : AiImGuiTheme.STATE_WARN;
+                textColoredWrappedAtWidthSafe(
                         AiImGuiTheme.redF(bannerCol),
                         AiImGuiTheme.greenF(bannerCol),
                         AiImGuiTheme.blueF(bannerCol),
-                        1.0f, line);
+                        1.0f, line, contentW);
                 AiImGuiRuntime.get().popFontSafe();
             } else if (line.startsWith("- ") || line.startsWith("* ")) {
                 renderInlineRichLine("• " + line.substring(2), contentW, s,
                         isError ? AiImGuiTheme.DIFF_DEL_TXT : AiImGuiTheme.TEXT_PRIMARY, allowCommandLinks);
             } else if (isError) {
-                textColoredSafe(
+                textColoredWrappedAtWidthSafe(
                         AiImGuiTheme.redF(AiImGuiTheme.DIFF_DEL_TXT),
                         AiImGuiTheme.greenF(AiImGuiTheme.DIFF_DEL_TXT),
                         AiImGuiTheme.blueF(AiImGuiTheme.DIFF_DEL_TXT),
-                        1.0f, line);
+                        1.0f, line, contentW);
             } else if (line.isBlank()) {
                 ImGui.dummy(0, 5.0f * s);
             } else {
@@ -2056,7 +2112,15 @@ public final class AiImGuiStudio {
     private static void renderInlineRichLine(String line, float contentW, float s, int defaultCol, boolean allowCommandLinks) {
         if (!line.contains("**") && !line.contains("`") && !line.contains("http://")
                 && !line.contains("https://") && !line.contains("/")) {
-            textWrappedSafe(line);
+            if (defaultCol != AiImGuiTheme.TEXT_PRIMARY) {
+                textColoredWrappedAtWidthSafe(
+                        AiImGuiTheme.redF(defaultCol),
+                        AiImGuiTheme.greenF(defaultCol),
+                        AiImGuiTheme.blueF(defaultCol),
+                        1.0f, line, contentW);
+            } else {
+                textWrappedAtWidthSafe(line, contentW);
+            }
             return;
         }
         List<InlineSpan> spans = parseInlineMarkdown(line);
@@ -2080,7 +2144,7 @@ public final class AiImGuiStudio {
             };
             String rem = sp.text();
             while (!rem.isEmpty()) {
-                float avail = Math.max(24.0f, maxW - lineX);
+                float avail = lineHasOutput ? Math.max(0.0f, maxW - lineX) : Math.max(24.0f, maxW);
                 float fullW = ImGui.calcTextSize(rem).x;
                 String piece;
                 if (fullW <= avail) {
@@ -2105,6 +2169,7 @@ public final class AiImGuiStudio {
                 ImGui.pushStyleColor(ImGuiCol.Text, col);
                 ImGui.textUnformatted(piece);
                 ImGui.popStyleColor(1);
+                lastProbeWrappedMaxX = Math.max(lastProbeWrappedMaxX, ImGui.getItemRectMaxX());
 
                 if (effStyle == 3 || effStyle == 4) {
                     float x0 = ImGui.getItemRectMinX();
@@ -2116,12 +2181,12 @@ public final class AiImGuiStudio {
                     if (hov) {
                         ImGui.setMouseCursor(imgui.flag.ImGuiMouseCursor.Hand);
                         setTooltipSafe(effStyle == 3
-                                ? (net.liuhui.ai.hud.HudI18n.t("Click to open in browser: ", "点击在浏览器打开: ") + sp.target())
-                                : (net.liuhui.ai.hud.HudI18n.t("Click to inspect & confirm command: ", "点击打开安全确认弹窗并核查指令源: ") + sp.target()));
+                                ? (net.liuhui.ai.hud.HudI18n.t("Click to open in browser: ") + sp.target())
+                                : (net.liuhui.ai.hud.HudI18n.t("Click to inspect & confirm command: ") + sp.target()));
                         if (ImGui.isItemClicked(ImGuiMouseButton.Left)) {
                             if (effStyle == 3) {
                                 openSafeHttpUrl(sp.target());
-                                HarnessHudState.get().setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Opened link in browser", "已在浏览器打开链接"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+                                HarnessHudState.get().setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Opened link in browser"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
                             } else {
                                 // V5.6.0 Deliverable 3: Open explicit confirmation modal before EXEC_CONFIRMED_CMD!
                                 String rawCmd = sp.target() == null ? "" : sp.target().trim();
@@ -2177,7 +2242,7 @@ public final class AiImGuiStudio {
             int pos = offsets[k];
             if (pos < lastGood / 2) break;
             char ch = s.charAt(pos - 1);
-            if (ch == ' ' || ch == ',' || ch == '.' || ch == '，' || ch == '。' || ch == '、' || ch == '：' || ch == ';' || ch == '；') {
+            if (ch == ' ' || ch == ',' || ch == '.' || ch == '\uFF0C' || ch == '\u3002' || ch == '\u3001' || ch == '\uFF1A' || ch == ';' || ch == '\uFF1B') {
                 return pos;
             }
         }
@@ -2297,7 +2362,7 @@ public final class AiImGuiStudio {
                     if (measurePx.applyAsDouble(line.substring(pos, next)) > maxLinePx) break;
                     lastGood = next;
                     char ch = line.charAt(next - 1);
-                    if (ch == ' ' || ch == ',' || ch == '.' || ch == '，' || ch == '。' || ch == '、' || ch == '；' || ch == ';') {
+                    if (ch == ' ' || ch == ',' || ch == '.' || ch == '\uFF0C' || ch == '\u3002' || ch == '\u3001' || ch == '\uFF1B' || ch == ';') {
                         lastBreak = next;
                     }
                     i = next;
@@ -2477,7 +2542,7 @@ public final class AiImGuiStudio {
         // Right inline group (anchored immediately left of Send/Stop button)
         if (st.getUiMode() == HarnessHudState.UiMode.HARNESS) {
             boolean appr = st.isApprovalMode();
-            String shieldLbl = appr ? net.liuhui.ai.hud.HudI18n.t("Approval", "提案审批") : net.liuhui.ai.hud.HudI18n.t("Read-Only", "只读诊断");
+            String shieldLbl = appr ? net.liuhui.ai.hud.HudI18n.t("Approval") : net.liuhui.ai.hud.HudI18n.t("Read-Only");
             ImVec2 shTs = ImGui.calcTextSize(shieldLbl);
             float shW = 18.0f * s + shTs.x + 20.0f * s;
             float shX = rightEdgeX - shW;
@@ -2492,7 +2557,7 @@ public final class AiImGuiStudio {
             tbDl.addText(shX + 21.0f * s, tbCy - shTs.y * 0.5f, shCol, shieldLbl);
             AiImGuiTheme.drawIconChevron(tbDl, shX + shW - 9.0f * s, tbCy, 3.2f * s, 0,
                     shCol, Math.max(1.0f, 1.2f * s));
-            if (shHov) setTooltipSafe(appr ? net.liuhui.ai.hud.HudI18n.t("Mode: Plan Approval (click for Read-Only)", "当前：提案审批模式（点击切回只读诊断）") : net.liuhui.ai.hud.HudI18n.t("Mode: Read-Only (click for Plan Approval)", "当前：只读诊断模式（点击切换提案审批）"));
+            if (shHov) setTooltipSafe(appr ? net.liuhui.ai.hud.HudI18n.t("Mode: Plan Approval (click for Read-Only)") : net.liuhui.ai.hud.HudI18n.t("Mode: Read-Only (click for Plan Approval)"));
             if (shClick) st.toggleApprovalMode();
             rightEdgeX = shX - 8.0f * s;
         } else {
@@ -2522,7 +2587,7 @@ public final class AiImGuiStudio {
         }
         AiImGuiTheme.drawIconPlus(tbDl, curX + plusSz * 0.5f, tbCy, 6.2f * s,
                 plusHov || plusOpen ? AiImGuiTheme.TEXT_PRIMARY : AiImGuiTheme.TEXT_MUTED, Math.max(1.2f, 1.45f * s));
-        if (plusHov) setTooltipSafe(net.liuhui.ai.hud.HudI18n.t("Context & Quick Actions", "上下文与快捷操作"));
+        if (plusHov) setTooltipSafe(net.liuhui.ai.hud.HudI18n.t("Context & Quick Actions"));
         if (plusClick) activeImGuiPopup = plusOpen ? "" : "PLUS";
         curX += plusSz + 4.0f * s;
 
@@ -2565,8 +2630,8 @@ public final class AiImGuiStudio {
 
         if (ImGui.isItemHovered()) {
             setTooltipSafe(showThinkBadge
-                    ? (net.liuhui.ai.hud.HudI18n.t("Model & Thinking (", "切换模型与思考深度 (") + mLblRaw + " · " + thinkShort + ")")
-                    : (net.liuhui.ai.hud.HudI18n.t("Models (", "切换模型 (") + mLblRaw + ")"));
+                    ? (net.liuhui.ai.hud.HudI18n.t("Model & Thinking (") + mLblRaw + " · " + thinkShort + ")")
+                    : (net.liuhui.ai.hud.HudI18n.t("Models (") + mLblRaw + ")"));
         }
         if (modelClick) activeImGuiPopup = modelOpen ? "" : "MODEL";
 
@@ -2593,8 +2658,8 @@ public final class AiImGuiStudio {
                     ctxPct == 0 ? AiImGuiTheme.TEXT_MUTED : AiImGuiTheme.TEXT_SECONDARY, ctxTxt);
             if (ctxHov) {
                 String tip = ctxMax > 0
-                        ? String.format(Locale.US, net.liuhui.ai.hud.HudI18n.t("Context: %,d / %,d tokens (%d%%)", "上下文占用: %,d / %,d tokens (%d%%)"), ctxUsed, ctxMax, ctxPct)
-                        : net.liuhui.ai.hud.HudI18n.t("Context: 0%", "上下文占用: 0%");
+                        ? String.format(Locale.US, net.liuhui.ai.hud.HudI18n.t("Context: %,d / %,d tokens (%d%%)"), ctxUsed, ctxMax, ctxPct)
+                        : net.liuhui.ai.hud.HudI18n.t("Context: 0%");
                 setTooltipSafe(tip);
             }
             curX += ctxW + 10.0f * s;
@@ -2872,7 +2937,7 @@ public final class AiImGuiStudio {
             // Header: bold title + live total model count (left) + refresh & close buttons (right) + 1px divider
             AiImGuiRuntime.get().pushBoldFont();
             int totalModelsCount = st.getAvailableModels().size();
-            String baseHdr = st.canAdjustThinking() ? net.liuhui.ai.hud.HudI18n.t("Model & Thinking", "模型与思考深度") : net.liuhui.ai.hud.HudI18n.t("Select Model", "选择模型");
+            String baseHdr = st.canAdjustThinking() ? net.liuhui.ai.hud.HudI18n.t("Model & Thinking") : net.liuhui.ai.hud.HudI18n.t("Select Model");
             String hdrTitle = totalModelsCount > 0 ? (baseHdr + " (" + totalModelsCount + ")") : baseHdr;
             ImVec2 titleSz = ImGui.calcTextSize(hdrTitle);
             dl.addText(px + 16.0f * s, py + (headerH - titleSz.y) * 0.5f, AiImGuiTheme.TEXT_PRIMARY, hdrTitle);
@@ -2885,7 +2950,7 @@ public final class AiImGuiStudio {
                     (cx, cy, rad, col) -> AiImGuiTheme.drawIconRefresh(dl, cx, cy, rad, col, Math.max(1.2f, 1.35f * s)))) {
                 HarnessNetworking.sendRefreshOverview();
             }
-            if (ImGui.isItemHovered()) setTooltipSafe(net.liuhui.ai.hud.HudI18n.t("Refresh Models", "刷新模型线路"));
+            if (ImGui.isItemHovered()) setTooltipSafe(net.liuhui.ai.hud.HudI18n.t("Refresh Models"));
             ImGui.setCursorScreenPos(px + pw - btnSz - 12.0f * s, btnY);
             if (ghostIconButton("##mp_close", btnSz,
                     (cx, cy, rad, col) -> AiImGuiTheme.drawIconClose(dl, cx, cy, rad, col, Math.max(1.2f, 1.4f * s)))) {
@@ -2907,7 +2972,7 @@ public final class AiImGuiStudio {
             ImGui.pushStyleColor(ImGuiCol.FrameBgHovered, 0x00000000);
             ImGui.pushStyleColor(ImGuiCol.FrameBgActive, 0x00000000);
             ImGui.setNextItemWidth(Math.max(40.0f, sbw - 34.0f * s));
-            ImGui.inputTextWithHint("##m_search", net.liuhui.ai.hud.HudI18n.t("Search models...", "搜索模型..."), modelSearchBuf);
+            ImGui.inputTextWithHint("##m_search", net.liuhui.ai.hud.HudI18n.t("Search models..."), modelSearchBuf);
             ImGui.popStyleColor(3);
 
             // Gather filtered models & build provider-disambiguation duplicate counter
@@ -2947,9 +3012,9 @@ public final class AiImGuiStudio {
             ImGui.beginChild("##ModelGroups", pw, listH, ImGuiChildFlags.AlwaysUseWindowPadding, listFlags);
             float rowW = Math.max(120.0f, ImGui.getContentRegionAvailX());
 
-            renderModelTierSection(st, net.liuhui.ai.hud.HudI18n.t("Auto Routing", "智能路由"), tiers.get("AUTO"), normLabelCounts, rowW, s);
-            renderModelTierSection(st, net.liuhui.ai.hud.HudI18n.t("Featured", "精选主力"), tiers.get("FEATURED"), normLabelCounts, rowW, s);
-            if (staff) renderModelTierSection(st, net.liuhui.ai.hud.HudI18n.t("Engineering", "工程推理"), tiers.get("ENGINEERING"), normLabelCounts, rowW, s);
+            renderModelTierSection(st, net.liuhui.ai.hud.HudI18n.t("Auto Routing"), tiers.get("AUTO"), normLabelCounts, rowW, s);
+            renderModelTierSection(st, net.liuhui.ai.hud.HudI18n.t("Featured"), tiers.get("FEATURED"), normLabelCounts, rowW, s);
+            if (staff) renderModelTierSection(st, net.liuhui.ai.hud.HudI18n.t("Engineering"), tiers.get("ENGINEERING"), normLabelCounts, rowW, s);
 
             List<HarnessHudState.AvailableModelItem> moreList = tiers.get("MORE");
             if (moreList != null && !moreList.isEmpty()) {
@@ -2965,7 +3030,7 @@ public final class AiImGuiStudio {
                 AiImGuiTheme.drawIconChevron(ldl, tp.x + 12.0f * s, tp.y + th * 0.5f, 3.6f * s,
                         expanded ? 0 : 1, AiImGuiTheme.TEXT_MUTED, Math.max(1.1f, 1.3f * s));
                 AiImGuiRuntime.get().pushCaptionFont();
-                String toggleTxt = net.liuhui.ai.hud.HudI18n.t("More Models (", "更多备选线路 (") + moreList.size() + ")";
+                String toggleTxt = net.liuhui.ai.hud.HudI18n.t("More Models (") + moreList.size() + ")";
                 ImVec2 tsz = ImGui.calcTextSize(toggleTxt);
                 ldl.addText(tp.x + 24.0f * s, tp.y + (th - tsz.y) * 0.5f,
                         tHov ? AiImGuiTheme.TEXT_PRIMARY : AiImGuiTheme.TEXT_MUTED, toggleTxt);
@@ -2994,7 +3059,7 @@ public final class AiImGuiStudio {
                 ImGui.dummy(0, 12.0f * s);
                 AiImGuiRuntime.get().pushCaptionFont();
                 ImGui.setCursorPosX(12.0f * s);
-                textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("No matching models", "没有匹配的模型线路"));
+                textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("No matching models"));
                 AiImGuiRuntime.get().popFontSafe();
             }
             ImGui.dummy(0, 10.0f * s);
@@ -3008,7 +3073,7 @@ public final class AiImGuiStudio {
             if (st.canAdjustThinking()) {
                 if (!hasSlider) {
                     AiImGuiRuntime.get().pushCaptionFont();
-                    String fixedMsg = net.liuhui.ai.hud.HudI18n.t("Fixed thinking · this model does not expose a thinking slider", "快速直出模式 · 当前模型无需调节思考深度");
+                    String fixedMsg = net.liuhui.ai.hud.HudI18n.t("Fixed thinking · this model does not expose a thinking slider");
                     ImVec2 fms = ImGui.calcTextSize(fixedMsg);
                     dl.addText(px + padX, fy + (footerH - fms.y) * 0.5f, AiImGuiTheme.TEXT_MUTED, fixedMsg);
                     AiImGuiRuntime.get().popFontSafe();
@@ -3022,10 +3087,10 @@ public final class AiImGuiStudio {
                             st.getSelectedModel(), activeModelProviderGroup(st), AiImGuiTheme.ACCENT_CODEX_BLUE);
                     int sliderAccent = brandPal[0];
 
-                    // Row 1: "思考深度" left + crisp active stop pill right (both aligned strictly to padX)
+                    // Row 1: "" left + crisp active stop pill right (both aligned strictly to padX)
                     float row1Y = fy + 11.0f * s;
                     AiImGuiRuntime.get().pushCaptionFont();
-                    dl.addText(px + padX, row1Y, AiImGuiTheme.TEXT_SECONDARY, net.liuhui.ai.hud.HudI18n.t("Thinking", "思考深度"));
+                    dl.addText(px + padX, row1Y, AiImGuiTheme.TEXT_SECONDARY, net.liuhui.ai.hud.HudI18n.t("Thinking"));
                     String curLbl = HarnessHudState.thinkingLabelCn(st.getSelectedThinking());
                     ImVec2 clSz = ImGui.calcTextSize(curLbl);
                     float pillW = clSz.x + 14.0f * s;
@@ -3106,17 +3171,17 @@ public final class AiImGuiStudio {
 
                     // Row 3: Compact 1-line description strictly aligned to padX
                     String sub = switch (st.getSelectedThinking()) {
-                        case "low" -> net.liuhui.ai.hud.HudI18n.t("Fast response · everyday Q&A and lookups", "极速响应 · 日常问答与快速查询");
-                        case "medium" -> net.liuhui.ai.hud.HudI18n.t("Balanced reasoning · analysis & structured answers", "均衡推理 · 常规分析与结构化整理");
-                        case "high" -> net.liuhui.ai.hud.HudI18n.t("Deep reasoning · planning and diagnostics", "深度思考 · 排障规划与复杂工程审查");
-                        default -> net.liuhui.ai.hud.HudI18n.t("Maximum reasoning · complex root-cause analysis", "极限推理 · 疑难根因定位与长链推演");
+                        case "low" -> net.liuhui.ai.hud.HudI18n.t("Fast response · everyday Q&A and lookups");
+                        case "medium" -> net.liuhui.ai.hud.HudI18n.t("Balanced reasoning · analysis & structured answers");
+                        case "high" -> net.liuhui.ai.hud.HudI18n.t("Deep reasoning · planning and diagnostics");
+                        default -> net.liuhui.ai.hud.HudI18n.t("Maximum reasoning · complex root-cause analysis");
                     };
                     dl.addText(px + padX, fy + footerH - 22.0f * s, AiImGuiTheme.TEXT_MUTED, sub);
                     AiImGuiRuntime.get().popFontSafe();
                 }
             } else {
                 AiImGuiRuntime.get().pushCaptionFont();
-                String cntStr = net.liuhui.ai.hud.HudI18n.t("Connected ", "已连接 ") + st.getAvailableModels().size() + net.liuhui.ai.hud.HudI18n.t(" models", " 个模型");
+                String cntStr = net.liuhui.ai.hud.HudI18n.t("Connected ") + st.getAvailableModels().size() + net.liuhui.ai.hud.HudI18n.t(" models");
                 ImVec2 cs = ImGui.calcTextSize(cntStr);
                 dl.addText(px + padX, fy + (footerH - cs.y) * 0.5f, AiImGuiTheme.TEXT_MUTED, cntStr);
                 AiImGuiRuntime.get().popFontSafe();
@@ -3179,9 +3244,9 @@ public final class AiImGuiStudio {
 
             float cursorRight = rightAnchorX - (sel ? 16.0f * s : 4.0f * s);
             String badgeTxt = switch (m.tierGroup()) {
-                case "AUTO" -> net.liuhui.ai.hud.HudI18n.t("Auto", "自动");
-                case "FEATURED" -> net.liuhui.ai.hud.HudI18n.t("Primary", "主力");
-                case "ENGINEERING" -> net.liuhui.ai.hud.HudI18n.t("Reasoning", "推理");
+                case "AUTO" -> net.liuhui.ai.hud.HudI18n.t("Auto");
+                case "FEATURED" -> net.liuhui.ai.hud.HudI18n.t("Primary");
+                case "ENGINEERING" -> net.liuhui.ai.hud.HudI18n.t("Reasoning");
                 default -> "";
             };
             if (!badgeTxt.isEmpty()) {
@@ -3199,13 +3264,13 @@ public final class AiImGuiStudio {
                 cursorRight = bx - 8.0f * s;
             }
 
-            // Honest capability/health tag: only show "可调" when genuinely multi-stop reasoning, otherwise "直出"
+            // Honest capability/health tag: only show "" when genuinely multi-stop reasoning, otherwise ""
             boolean multiThink = m.supportedThinking() != null && m.supportedThinking().size() > 1;
             String meta = switch (m.healthStatus()) {
-                case "COOLDOWN" -> net.liuhui.ai.hud.HudI18n.t("Cooldown", "冷却") + m.cooldownSec() + "s";
-                case "UNCONFIGURED" -> net.liuhui.ai.hud.HudI18n.t("Unconfigured", "未配置");
-                case "ERROR" -> net.liuhui.ai.hud.HudI18n.t("Error", "异常");
-                default -> multiThink ? net.liuhui.ai.hud.HudI18n.t("Adjustable", "可调") : net.liuhui.ai.hud.HudI18n.t("Direct", "直出");
+                case "COOLDOWN" -> net.liuhui.ai.hud.HudI18n.t("Cooldown") + m.cooldownSec() + "s";
+                case "UNCONFIGURED" -> net.liuhui.ai.hud.HudI18n.t("Unconfigured");
+                case "ERROR" -> net.liuhui.ai.hud.HudI18n.t("Error");
+                default -> multiThink ? net.liuhui.ai.hud.HudI18n.t("Adjustable") : net.liuhui.ai.hud.HudI18n.t("Direct");
             };
             AiImGuiRuntime.get().pushCaptionFont();
             ImVec2 metaSz = ImGui.calcTextSize(meta);
@@ -3287,7 +3352,7 @@ public final class AiImGuiStudio {
 
     private static int resolveGroupBadgeColor(String rawGroup) {
         String g = rawGroup == null ? "" : rawGroup.trim().toLowerCase(Locale.ROOT);
-        if (g.equals("owner") || g.equals(net.liuhui.ai.hud.HudI18n.t("Owner", "服主"))) return AiImGuiTheme.ACCENT_GOLD_GATE;
+        if (g.equals("owner") || g.equals(net.liuhui.ai.hud.HudI18n.t("Owner"))) return AiImGuiTheme.ACCENT_GOLD_GATE;
         if (g.equals("admin") || g.equals("op") || g.equals("administrator")) return AiImGuiTheme.ACCENT_AGENT;
         if (g.contains("senior") || g.contains("gaojian")) return AiImGuiTheme.ACCENT_HARNESS;
         if (g.contains("builder") || g.contains("jianzhu")) return AiImGuiTheme.STATE_EMERALD;
@@ -3330,7 +3395,7 @@ public final class AiImGuiStudio {
             AiImGuiRuntime.get().popFontSafe();
 
             String grpDisp = !ov.lpGroupDisplay().isBlank() ? ov.lpGroupDisplay()
-                    : (!st.getRoleBadge().isBlank() ? net.liuhui.ai.hud.HudI18n.localizeRoleBadge(st.getRoleBadge()) : net.liuhui.ai.hud.HudI18n.t("Player", "普通玩家"));
+                    : (!st.getRoleBadge().isBlank() ? net.liuhui.ai.hud.HudI18n.localizeRoleBadge(st.getRoleBadge()) : net.liuhui.ai.hud.HudI18n.t("Player"));
             String grpRaw = ov.lpGroupName();
             String grpLabel = (!grpRaw.isBlank() && !grpRaw.equalsIgnoreCase(grpDisp))
                     ? (grpDisp + " · " + grpRaw) : grpDisp;
@@ -3358,7 +3423,7 @@ public final class AiImGuiStudio {
             // Left Card: Cash
             dl.addRectFilled(px + pad, cardY, px + pad + cardW, cardY + cardH, AiImGuiTheme.SURF_3_CARD, 10.0f * s);
             dl.addRect(px + pad, cardY, px + pad + cardW, cardY + cardH, AiImGuiTheme.CARD_BORDER, 10.0f * s, 0, 1.0f);
-            dl.addText(px + pad + 10.0f * s, cardY + 8.0f * s, AiImGuiTheme.TEXT_MUTED, net.liuhui.ai.hud.HudI18n.t("Balance", "现金余额"));
+            dl.addText(px + pad + 10.0f * s, cardY + 8.0f * s, AiImGuiTheme.TEXT_MUTED, net.liuhui.ai.hud.HudI18n.t("Balance"));
             String balTxt = ov.balanceText().isBlank() ? "—" : ov.balanceText();
             AiImGuiRuntime.get().popFontSafe();
             AiImGuiRuntime.get().pushBoldFont();
@@ -3372,7 +3437,7 @@ public final class AiImGuiStudio {
             dl.addRectFilled(rCardX, cardY, rCardX + cardW, cardY + cardH, AiImGuiTheme.SURF_3_CARD, 10.0f * s);
             dl.addRect(rCardX, cardY, rCardX + cardW, cardY + cardH, AiImGuiTheme.CARD_BORDER, 10.0f * s, 0, 1.0f);
             AiImGuiRuntime.get().pushCaptionFont();
-            dl.addText(rCardX + 10.0f * s, cardY + 8.0f * s, AiImGuiTheme.TEXT_MUTED, net.liuhui.ai.hud.HudI18n.t("World", "所在世界"));
+            dl.addText(rCardX + 10.0f * s, cardY + 8.0f * s, AiImGuiTheme.TEXT_MUTED, net.liuhui.ai.hud.HudI18n.t("World"));
             AiImGuiRuntime.get().popFontSafe();
             AiImGuiRuntime.get().pushBoldFont();
             String worldTxt = displayText(net.liuhui.ai.hud.HudI18n.localizeWorldName(ov.world()));
@@ -3383,8 +3448,8 @@ public final class AiImGuiStudio {
             // Meta line + Refresh button
             AiImGuiRuntime.get().pushCaptionFont();
             float metaY = cardY + cardH + 10.0f * s;
-            String tierMeta = net.liuhui.ai.hud.HudI18n.t("Role: ", "工作台权限：") + displayText(net.liuhui.ai.hud.HudI18n.localizeRoleBadge(st.getRoleBadge()))
-                    + (st.canAdjustThinking() ? (net.liuhui.ai.hud.HudI18n.t(" · Max Thinking ", " · 思考上限 ") + HarnessHudState.thinkingLabelCn(st.getUserMaxThinking())) : "");
+            String tierMeta = net.liuhui.ai.hud.HudI18n.t("Role: ") + displayText(net.liuhui.ai.hud.HudI18n.localizeRoleBadge(st.getRoleBadge()))
+                    + (st.canAdjustThinking() ? (net.liuhui.ai.hud.HudI18n.t(" · Max Thinking ") + HarnessHudState.thinkingLabelCn(st.getUserMaxThinking())) : "");
             dl.addText(px + pad, metaY, AiImGuiTheme.TEXT_MUTED, clipTextToWidth(tierMeta, pw - pad * 2.0f));
 
             float btnH = Math.round(28.0f * s);
@@ -3395,7 +3460,7 @@ public final class AiImGuiStudio {
             dl.addRectFilled(px + pad, btnY, px + pw - pad, btnY + btnH,
                     refHov ? AiImGuiTheme.SURF_HOVER_PILL : AiImGuiTheme.SURF_3_CARD, 8.0f * s);
             dl.addRect(px + pad, btnY, px + pw - pad, btnY + btnH, AiImGuiTheme.CARD_BORDER, 8.0f * s, 0, 1.0f);
-            String refLbl = net.liuhui.ai.hud.HudI18n.t("Refresh Profile", "刷新个人状态");
+            String refLbl = net.liuhui.ai.hud.HudI18n.t("Refresh Profile");
             ImVec2 rls = ImGui.calcTextSize(refLbl);
             dl.addText(px + (pw - rls.x) * 0.5f, btnY + (btnH - rls.y) * 0.5f,
                     refHov ? AiImGuiTheme.TEXT_PRIMARY : AiImGuiTheme.TEXT_SECONDARY, refLbl);
@@ -3425,7 +3490,7 @@ public final class AiImGuiStudio {
             drawFrostedPopoverBackdrop(ImGui.getWindowDrawList(), px, py, pw, ph, 16.0f * s, fbW, fbH, popScale);
             if (isHarness) {
                 AiImGuiRuntime.get().pushCaptionFont();
-                textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Attach Spatial Context", "挂载空间上下文"));
+                textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Attach Spatial Context"));
                 AiImGuiRuntime.get().popFontSafe();
                 String[] chipIds = {
                         HarnessHudState.CHIP_FAWE_SELECTION, HarnessHudState.CHIP_CURRENT_CHUNK,
@@ -3439,12 +3504,12 @@ public final class AiImGuiStudio {
                 }
                 ImGui.separator();
             }
-            if (ImGui.menuItem(net.liuhui.ai.hud.HudI18n.t("New Chat", "新建对话"))) {
+            if (ImGui.menuItem(net.liuhui.ai.hud.HudI18n.t("New Chat"))) {
                 HarnessNetworking.sendNewChat(st.getActivePersonaId(), st.getUiMode());
                 activeImGuiPopup = "";
                 focusComposerNextFrame = true;
             }
-            if (ImGui.menuItem(net.liuhui.ai.hud.HudI18n.t("Refresh Server Status", "刷新服务器状态"))) {
+            if (ImGui.menuItem(net.liuhui.ai.hud.HudI18n.t("Refresh Server Status"))) {
                 HarnessNetworking.sendRefreshOverview();
                 activeImGuiPopup = "";
             }
@@ -3472,14 +3537,14 @@ public final class AiImGuiStudio {
         if (ImGui.begin("##SettingsPop", ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove)) {
             drawFrostedPopoverBackdrop(ImGui.getWindowDrawList(), px, py, pw, ph, 16.0f * s, fbW, fbH, popScale);
             AiImGuiRuntime.get().pushBoldFont();
-            ImGui.textUnformatted(net.liuhui.ai.hud.HudI18n.t("Display & Preferences", "界面与偏好设置"));
+            ImGui.textUnformatted(net.liuhui.ai.hud.HudI18n.t("Display & Preferences"));
             AiImGuiRuntime.get().popFontSafe();
             ImGui.dummy(0, 4.0f * s);
 
             if (Math.abs(sliderScaleTmp[0] - st.getUiScale()) > 0.005f && !ImGui.isAnyItemActive()) {
                 sliderScaleTmp[0] = st.getUiScale();
             }
-            ImGui.textUnformatted(net.liuhui.ai.hud.HudI18n.t("UI Scale: ", "矢量缩放: ") + Math.round(sliderScaleTmp[0] * 100.0f) + "%");
+            ImGui.textUnformatted(net.liuhui.ai.hud.HudI18n.t("UI Scale: ") + Math.round(sliderScaleTmp[0] * 100.0f) + "%");
             ImGui.sameLine(pw - 76.0f * s);
             if (ImGui.button(" - ")) {
                 st.stepUiScale(-1);
@@ -3500,15 +3565,15 @@ public final class AiImGuiStudio {
                 LiuhuiAiHudClient.savePreferences();
             }
             ImGui.dummy(0, 6.0f * s);
-            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Sound Effects: ", "提示音效: ")
-                    + (st.isSoundEnabled() ? net.liuhui.ai.hud.HudI18n.t("On", "开") : net.liuhui.ai.hud.HudI18n.t("Off", "关")), -1.0f, 0.0f)) {
+            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Sound Effects: ")
+                    + (st.isSoundEnabled() ? net.liuhui.ai.hud.HudI18n.t("On") : net.liuhui.ai.hud.HudI18n.t("Off")), -1.0f, 0.0f)) {
                 st.toggleSoundEnabled();
                 LiuhuiAiHudClient.savePreferences();
             }
             ImGui.beginDisabled(!st.supportsV12());
-            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("429 Auto-Fallback: ", "429 自动切模: ")
+            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("429 Auto-Fallback: ")
                     + (st.supportsV12()
-                    ? (st.isAutoFallback() ? net.liuhui.ai.hud.HudI18n.t("On", "开") : net.liuhui.ai.hud.HudI18n.t("Off", "关"))
+                    ? (st.isAutoFallback() ? net.liuhui.ai.hud.HudI18n.t("On") : net.liuhui.ai.hud.HudI18n.t("Off"))
                     : st.getUnsupportedReasonLabel(2)), -1.0f, 0.0f)) {
                 boolean next = !st.isAutoFallback();
                 if (HarnessNetworking.sendSetAutoFallback(next)) {
@@ -3517,9 +3582,9 @@ public final class AiImGuiStudio {
                 }
             }
             ImGui.endDisabled();
-            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("UI Engine: ", "UI 引擎: ")
-                    + (st.isUseImGui() ? net.liuhui.ai.hud.HudI18n.t("ImGui Desktop Studio", "ImGui V5 桌面级")
-                    : net.liuhui.ai.hud.HudI18n.t("Classic Fallback", "经典回退")), -1.0f, 0.0f)) {
+            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("UI Engine: ")
+                    + (st.isUseImGui() ? net.liuhui.ai.hud.HudI18n.t("ImGui Desktop Studio")
+                    : net.liuhui.ai.hud.HudI18n.t("Classic Fallback")), -1.0f, 0.0f)) {
                 st.setUseImGui(!st.isUseImGui());
                 LiuhuiAiHudClient.savePreferences();
                 activeImGuiPopup = "";
@@ -3540,6 +3605,7 @@ public final class AiImGuiStudio {
                 if (ImGui.button(net.liuhui.ai.hud.HudI18n.langToggleLabel(lm) + "##lang_" + lm.wire())) {
                     net.liuhui.ai.hud.HudI18n.setMode(lm);
                     LiuhuiAiHudClient.savePreferences();
+                    HarnessNetworking.sendHello();
                 }
                 if (activeL) {
                     ImGui.popStyleColor(2);
@@ -3550,37 +3616,37 @@ public final class AiImGuiStudio {
             }
             ImGui.dummy(0, 6.0f * s);
             AiImGuiRuntime.get().pushCaptionFont();
-            textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Custom Agent Avatar (.png/.jpg <=2MB):", "Agent 自定义头像 (.png/.jpg <=2MB):"));
+            textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Custom Agent Avatar (.png/.jpg <=2MB):"));
             AiImGuiRuntime.get().popFontSafe();
             ImGui.setNextItemWidth(-1.0f);
             ImGui.inputText("##custom_agent_avatar", customAvatarPathBuf);
-            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Apply Avatar", "应用头像"))) {
+            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Apply Avatar"))) {
                 String p = customAvatarPathBuf.get().trim();
                 var res = net.liuhui.ai.hud.CustomAvatarLoader.loadLocalAvatar(p);
                 if (res.ok()) {
                     st.setCustomAgentAvatarPath(p);
                     AiImGuiRuntime.get().uploadDecodedCustomAvatar(p, res);
                     LiuhuiAiHudClient.savePreferences();
-                    st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("✓ Updated custom Agent avatar", "✓ 已更新个人 Agent 自定义头像"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+                    st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("✓ Updated custom Agent avatar"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
                 } else {
-                    st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("✖ Avatar load failed: ", "✖ 头像加载失败: ") + res.errorMessage(), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+                    st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("✖ Avatar load failed: ") + res.errorMessage(), HarnessHudState.STATUS_NOTICE_DURATION_MS);
                 }
             }
             ImGui.sameLine(0, 6.0f * s);
-            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Reset Avatar", "恢复默认头像"))) {
+            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Reset Avatar"))) {
                 customAvatarPathBuf.set("");
                 st.setCustomAgentAvatarPath("");
                 AiImGuiRuntime.get().resetCustomAgentAvatar();
                 LiuhuiAiHudClient.savePreferences();
-                st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("✓ Restored default Agent avatar", "✓ 已恢复 Agent 默认矢量头像"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+                st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("✓ Restored default Agent avatar"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
             }
             ImGui.dummy(0, 4.0f * s);
-            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Reset Scale", "重置缩放"))) {
+            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Reset Scale"))) {
                 st.setUiScale(HudPreferencesStore.DEFAULT_UI_SCALE);
                 LiuhuiAiHudClient.savePreferences();
             }
             ImGui.sameLine(0, 8.0f * s);
-            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Close", "关闭"))) {
+            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Close"))) {
                 customAvatarBufSynced = false;
                 activeImGuiPopup = "";
             }
@@ -3604,25 +3670,25 @@ public final class AiImGuiStudio {
         if (ImGui.begin("##CreateBot", ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize)) {
             drawFrostedPopoverBackdrop(ImGui.getWindowDrawList(), px, py, pw, ph, 16.0f * s, fbW, fbH, popScale);
             AiImGuiRuntime.get().pushBoldFont();
-            ImGui.textUnformatted(net.liuhui.ai.hud.HudI18n.t("New Custom Persona", "新建自定义对话风格"));
+            ImGui.textUnformatted(net.liuhui.ai.hud.HudI18n.t("New Custom Persona"));
             AiImGuiRuntime.get().popFontSafe();
-            textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Name (<=16 chars)", "名称 (<=16字)"));
+            textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Name (<=16 chars)"));
             ImGui.setNextItemWidth(-1.0f);
             ImGui.inputText("##bot_name", botNameBuf);
-            textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Style Prompt (4..400 chars)", "风格说明 (4..400字)"));
+            textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Style Prompt (4..400 chars)"));
             ImGui.inputTextMultiline("##bot_style", botStyleBuf, -1.0f, 68.0f * s);
-            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Create", "创建"))) {
+            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Create"))) {
                 String n = botNameBuf.get().trim();
                 String desc = botStyleBuf.get().trim();
                 if (!n.isEmpty() && desc.length() >= 4) {
                     HarnessNetworking.sendCreateBot(n, desc);
                     activeImGuiPopup = "";
                 } else {
-                    st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Name required and style must be >= 4 chars", "名称不能为空且说明至少 4 个字"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+                    st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Name required and style must be >= 4 chars"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
                 }
             }
             ImGui.sameLine(0, 8.0f * s);
-            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Cancel", "取消"))) activeImGuiPopup = "";
+            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Cancel"))) activeImGuiPopup = "";
         }
         ImGui.end();
         ImGui.popStyleVar(1);
@@ -3647,7 +3713,7 @@ public final class AiImGuiStudio {
         if (ImGui.begin("##RenameModal", ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize)) {
             drawFrostedPopoverBackdrop(ImGui.getWindowDrawList(), px, py, pw, ph, 16.0f * s, fbW, fbH, popScale);
             AiImGuiRuntime.get().pushBoldFont();
-            ImGui.textUnformatted(net.liuhui.ai.hud.HudI18n.t("Rename Session", "重命名会话"));
+            ImGui.textUnformatted(net.liuhui.ai.hud.HudI18n.t("Rename Session"));
             AiImGuiRuntime.get().popFontSafe();
             if (openRenamePopupNextFrame) {
                 ImGui.setKeyboardFocusHere();
@@ -3655,7 +3721,7 @@ public final class AiImGuiStudio {
             }
             ImGui.setNextItemWidth(-1.0f);
             boolean enter = ImGui.inputText("##rename_input", renameBuf, ImGuiInputTextFlags.EnterReturnsTrue);
-            if (enter || ImGui.button(net.liuhui.ai.hud.HudI18n.t("Save", "保存"))) {
+            if (enter || ImGui.button(net.liuhui.ai.hud.HudI18n.t("Save"))) {
                 String next = renameBuf.get().trim();
                 if (!next.isEmpty()) {
                     HarnessNetworking.sendRenameSession(renamingSessionId, next);
@@ -3664,7 +3730,7 @@ public final class AiImGuiStudio {
                 }
             }
             ImGui.sameLine(0, 8.0f * s);
-            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Cancel", "取消"))) {
+            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Cancel"))) {
                 activeImGuiPopup = "";
                 renamingSessionId = "";
             }
@@ -3697,17 +3763,17 @@ public final class AiImGuiStudio {
                         | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse)) {
             drawFrostedPopoverBackdrop(ImGui.getWindowDrawList(), px, py, pw, ph, 16.0f * s, fbW, fbH, popScale);
             AiImGuiRuntime.get().pushBoldFont();
-            ImGui.textUnformatted(isDelete ? net.liuhui.ai.hud.HudI18n.t("Delete this session?", "确认删除此对话？") : net.liuhui.ai.hud.HudI18n.t("Clear messages in this session?", "确认清空此对话记录？"));
+            ImGui.textUnformatted(isDelete ? net.liuhui.ai.hud.HudI18n.t("Delete this session?") : net.liuhui.ai.hud.HudI18n.t("Clear messages in this session?"));
             AiImGuiRuntime.get().popFontSafe();
             ImGui.dummy(0, 6.0f * s);
 
             // V5.5.1 Carbon P1-04: Measure & clip title under caption font AND wrap description safely inside modal!
             AiImGuiRuntime.get().pushCaptionFont();
             String targetLabel = confirmSessionTitle == null || confirmSessionTitle.isBlank()
-                    ? net.liuhui.ai.hud.HudI18n.t("Untitled Chat", "未命名会话") : clipTextToWidth(confirmSessionTitle, Math.min(180.0f * s, pw - 48.0f * s));
+                    ? net.liuhui.ai.hud.HudI18n.t("Untitled Chat") : clipTextToWidth(confirmSessionTitle, Math.min(180.0f * s, pw - 48.0f * s));
             String desc = isDelete
-                    ? net.liuhui.ai.hud.HudI18n.t("\"" + targetLabel + "\" will be permanently deleted.", "「" + targetLabel + "」将被永久删除，无法恢复。")
-                    : net.liuhui.ai.hud.HudI18n.t("\"" + targetLabel + "\" will be cleared (session kept).", "「" + targetLabel + "」内的历史消息将被清空，会话本身保留。");
+                    ? net.liuhui.ai.hud.HudI18n.tf("\"%s\" will be permanently deleted.", targetLabel)
+                    : net.liuhui.ai.hud.HudI18n.tf("\"%s\" will be cleared (session kept).", targetLabel);
             ImGui.pushTextWrapPos(ImGui.getCursorPosX() + pw - 36.0f * s);
             textColoredSafe(
                     AiImGuiTheme.redF(AiImGuiTheme.TEXT_SECONDARY),
@@ -3723,7 +3789,7 @@ public final class AiImGuiStudio {
             ImGui.pushStyleColor(ImGuiCol.ButtonHovered, AiImGuiTheme.withAlpha(AiImGuiTheme.STATE_ERR, 245));
             ImGui.pushStyleColor(ImGuiCol.ButtonActive, AiImGuiTheme.STATE_ERR);
             ImGui.pushStyleColor(ImGuiCol.Text, 0xFFFFFFFF);
-            if (ImGui.button(isDelete ? net.liuhui.ai.hud.HudI18n.t("Delete", "确认删除") : net.liuhui.ai.hud.HudI18n.t("Clear", "确认清空"))) {
+            if (ImGui.button(isDelete ? net.liuhui.ai.hud.HudI18n.t("Delete") : net.liuhui.ai.hud.HudI18n.t("Clear"))) {
                 if (isDelete) {
                     if (st.getSessionsForCurrentMode().size() > 1) {
                         HarnessNetworking.sendDeleteSession(confirmSessionId);
@@ -3739,7 +3805,7 @@ public final class AiImGuiStudio {
             ImGui.popStyleColor(4);
             ImGui.endDisabled();
             ImGui.sameLine(0, 10.0f * s);
-            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Cancel", "取消"))) {
+            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Cancel"))) {
                 activeImGuiPopup = "";
                 confirmSessionActionKind = "";
                 confirmSessionId = "";
@@ -3776,7 +3842,7 @@ public final class AiImGuiStudio {
                         | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse)) {
             drawFrostedPopoverBackdrop(ImGui.getWindowDrawList(), px, py, pw, ph, 16.0f * s, fbW, fbH, popScale);
             AiImGuiRuntime.get().pushBoldFont();
-            ImGui.textUnformatted(net.liuhui.ai.hud.HudI18n.t("Confirm Command", "指令安全确认"));
+            ImGui.textUnformatted(net.liuhui.ai.hud.HudI18n.t("Confirm Command"));
             AiImGuiRuntime.get().popFontSafe();
             ImGui.dummy(0, 6.0f * s);
 
@@ -3786,7 +3852,7 @@ public final class AiImGuiStudio {
                     AiImGuiTheme.redF(AiImGuiTheme.ACCENT_GOLD_GATE),
                     AiImGuiTheme.greenF(AiImGuiTheme.ACCENT_GOLD_GATE),
                     AiImGuiTheme.blueF(AiImGuiTheme.ACCENT_GOLD_GATE),
-                    1.0f, net.liuhui.ai.hud.HudI18n.t("Confirm running this AI-suggested command? Inspect carefully:", "您确认要点击 AI 生成的指令吗？请务必核查，下面是指令源"));
+                    1.0f, net.liuhui.ai.hud.HudI18n.t("Confirm running this AI-suggested command? Inspect carefully:"));
             ImGui.popTextWrapPos();
             AiImGuiRuntime.get().popFontSafe();
 
@@ -3810,25 +3876,25 @@ public final class AiImGuiStudio {
             ImGui.pushStyleColor(ImGuiCol.ButtonHovered, AiImGuiTheme.withAlpha(AiImGuiTheme.STATE_EMERALD, 245));
             ImGui.pushStyleColor(ImGuiCol.ButtonActive, AiImGuiTheme.STATE_EMERALD);
             ImGui.pushStyleColor(ImGuiCol.Text, 0xFF0A0F14);
-            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Confirm & Run", "确认执行"))) {
+            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Confirm & Run"))) {
                 if (HarnessNetworking.sendExecConfirmedCmd(confirmExecCmd)) {
-                    st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Submitted confirmed command: ", "已提交本人权限执行确认: ") + confirmExecCmd, HarnessHudState.STATUS_NOTICE_DURATION_MS);
+                    st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Submitted confirmed command: ") + confirmExecCmd, HarnessHudState.STATUS_NOTICE_DURATION_MS);
                 } else {
-                    st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("✖ Failed to send confirmation: disconnected", "✖ 发送执行确认失败：通道未连接"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+                    st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("✖ Failed to send confirmation: disconnected"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
                 }
                 activeImGuiPopup = "";
                 confirmExecCmd = "";
             }
             ImGui.popStyleColor(4);
             ImGui.sameLine(0, 8.0f * s);
-            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Copy Only", "仅复制"))) {
+            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Copy Only"))) {
                 copyToClipboard(client, confirmExecCmd);
-                st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Copied command: ", "已复制指令到剪贴板: ") + confirmExecCmd, HarnessHudState.STATUS_NOTICE_DURATION_MS);
+                st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("Copied command: ") + confirmExecCmd, HarnessHudState.STATUS_NOTICE_DURATION_MS);
                 activeImGuiPopup = "";
                 confirmExecCmd = "";
             }
             ImGui.sameLine(0, 8.0f * s);
-            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Cancel", "取消"))) {
+            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Cancel"))) {
                 activeImGuiPopup = "";
                 confirmExecCmd = "";
             }
@@ -3858,7 +3924,7 @@ public final class AiImGuiStudio {
                         | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse)) {
             drawFrostedPopoverBackdrop(ImGui.getWindowDrawList(), px, py, pw, ph, 16.0f * s, fbW, fbH, popScale);
             AiImGuiRuntime.get().pushBoldFont();
-            ImGui.textUnformatted(net.liuhui.ai.hud.HudI18n.t("First-Use Privacy & Data Notice", "首次使用隐私与数据处理告知"));
+            ImGui.textUnformatted(net.liuhui.ai.hud.HudI18n.t("First-Use Privacy & Data Notice"));
             AiImGuiRuntime.get().popFontSafe();
             ImGui.dummy(0, 6.0f * s);
 
@@ -3869,9 +3935,9 @@ public final class AiImGuiStudio {
                     AiImGuiTheme.greenF(AiImGuiTheme.TEXT_SECONDARY),
                     AiImGuiTheme.blueF(AiImGuiTheme.TEXT_SECONDARY),
                     1.0f,
-                    net.liuhui.ai.hud.HudI18n.t("1. BYOK AI Provider: Prompts are sent to the server's configured AI API. Never share passwords or secrets.\n\n", "1. BYOK 第三方模型：你发送的提问将通过服主配置的第三方大模型处理，请勿输入密码等敏感信息。\n\n")
-                            + net.liuhui.ai.hud.HudI18n.t("2. Local SQLite Storage: Chat history, preferences, and reminders are stored locally on this server.\n\n", "2. 本地 SQLite 存储：对话历史、个人偏好记忆与提醒任务仅存储在当前服务器本地数据库。\n\n")
-                            + net.liuhui.ai.hud.HudI18n.t("3. Data Control: Run /agent forget or /ai privacy delete anytime to erase your data, or /ai privacy export to export it.", "3. 自主删除与导出：随时可执行 /agent forget 或 /ai privacy delete 清除全部个人数据，或使用 /ai privacy export 导出。"));
+                    net.liuhui.ai.hud.HudI18n.t("1. BYOK AI Provider: Prompts are sent to the server's configured AI API. Never share passwords or secrets.\n\n")
+                            + net.liuhui.ai.hud.HudI18n.t("2. Local SQLite Storage: Chat history, preferences, and reminders are stored locally on this server.\n\n")
+                            + net.liuhui.ai.hud.HudI18n.t("3. Data Control: Run /agent forget or /ai privacy delete anytime to erase your data, or /ai privacy export to export it."));
             ImGui.popTextWrapPos();
             AiImGuiRuntime.get().popFontSafe();
 
@@ -3880,16 +3946,16 @@ public final class AiImGuiStudio {
             ImGui.pushStyleColor(ImGuiCol.ButtonHovered, AiImGuiTheme.withAlpha(AiImGuiTheme.STATE_EMERALD, 245));
             ImGui.pushStyleColor(ImGuiCol.ButtonActive, AiImGuiTheme.STATE_EMERALD);
             ImGui.pushStyleColor(ImGuiCol.Text, 0xFF0A0F14);
-            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Agree & Continue", "同意并继续"))) {
+            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Agree & Continue"))) {
                 if (HarnessNetworking.sendAcceptPrivacyConsent(st.getPrivacyConsentVersion())) {
                     st.clearPrivacyConsentRequired();
-                    st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("✓ Privacy notice accepted — ready to chat", "✓ 已确认隐私告知，现在可以发送提问"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+                    st.setStatusNotice(net.liuhui.ai.hud.HudI18n.t("✓ Privacy notice accepted — ready to chat"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
                 }
                 activeImGuiPopup = "";
             }
             ImGui.popStyleColor(4);
             ImGui.sameLine(0, 10.0f * s);
-            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Decline", "暂不使用"))) {
+            if (ImGui.button(net.liuhui.ai.hud.HudI18n.t("Decline"))) {
                 activeImGuiPopup = "";
             }
         }
@@ -3962,7 +4028,7 @@ public final class AiImGuiStudio {
             ImGui.pushStyleColor(ImGuiCol.FrameBgHovered, 0x00000000);
             ImGui.pushStyleColor(ImGuiCol.FrameBgActive, 0x00000000);
             ImGui.setNextItemWidth(inputW);
-            ImGui.inputTextWithHint("##cmd_search", net.liuhui.ai.hud.HudI18n.t("Search sessions, messages, models, personas, tasks, commands...", "搜索对话、聊天内容、模型、人设、定时任务或快捷指令..."), cmdPaletteBuf);
+            ImGui.inputTextWithHint("##cmd_search", net.liuhui.ai.hud.HudI18n.t("Search sessions, messages, models, personas, tasks, commands..."), cmdPaletteBuf);
             ImGui.popStyleColor(3);
 
             // Right ESC keycap badge + close icon
@@ -4002,7 +4068,7 @@ public final class AiImGuiStudio {
             for (HarnessHudState.SessionItem sess : st.getSessions()) {
                 HarnessHudState.UiMode sm = HarnessHudState.UiMode.fromWire(sess.mode());
                 if (sm == HarnessHudState.UiMode.HARNESS && !staff) continue;
-                String title = displayText(sess.title() == null || sess.title().isBlank() ? net.liuhui.ai.hud.HudI18n.t("Untitled Chat", "未命名会话") : sess.title());
+                String title = displayText(sess.title() == null || sess.title().isBlank() ? net.liuhui.ai.hud.HudI18n.t("Untitled Chat") : sess.title());
                 if (q.isEmpty() || title.toLowerCase(Locale.ROOT).contains(q)
                         || sess.id().toLowerCase(Locale.ROOT).contains(q)
                         || sess.mode().toLowerCase(Locale.ROOT).contains(q)) {
@@ -4012,11 +4078,11 @@ public final class AiImGuiStudio {
                 }
             }
             if (!matchedSessions.isEmpty()) {
-                paletteSectionHeader(q.isEmpty() ? net.liuhui.ai.hud.HudI18n.t("Recent Sessions", "最近会话") : net.liuhui.ai.hud.HudI18n.t("Matching Sessions", "匹配会话"), s);
+                paletteSectionHeader(q.isEmpty() ? net.liuhui.ai.hud.HudI18n.t("Recent Sessions") : net.liuhui.ai.hud.HudI18n.t("Matching Sessions"), s);
                 for (HarnessHudState.SessionItem sess : matchedSessions) {
                     HarnessHudState.UiMode sm = HarnessHudState.UiMode.fromWire(sess.mode());
-                    String title = displayText(sess.title() == null || sess.title().isBlank() ? net.liuhui.ai.hud.HudI18n.t("Untitled Chat", "未命名会话") : sess.title());
-                    String sub = (sess.pinned() ? net.liuhui.ai.hud.HudI18n.t("Pinned · ", "已置顶 · ") : "") + sess.turnCount() + net.liuhui.ai.hud.HudI18n.t(" turns", " 轮对话");
+                    String title = displayText(sess.title() == null || sess.title().isBlank() ? net.liuhui.ai.hud.HudI18n.t("Untitled Chat") : sess.title());
+                    String sub = (sess.pinned() ? net.liuhui.ai.hud.HudI18n.t("Pinned · ") : "") + sess.turnCount() + net.liuhui.ai.hud.HudI18n.t(" turns");
                     String tag = sm == HarnessHudState.UiMode.CHAT ? "Chat"
                             : (sm == HarnessHudState.UiMode.AGENT ? "Agent" : "Harness");
                     hitCount[0]++;
@@ -4046,7 +4112,7 @@ public final class AiImGuiStudio {
                     String txt = e.text() == null ? "" : e.text();
                     if (txt.toLowerCase(Locale.ROOT).contains(q)) {
                         HarnessHudState.SessionItem si = sessMap.get(e.sessionId());
-                        String stitle = si != null && si.title() != null && !si.title().isBlank() ? displayText(si.title()) : net.liuhui.ai.hud.HudI18n.t("Current Session", "当前会话");
+                        String stitle = si != null && si.title() != null && !si.title().isBlank() ? displayText(si.title()) : net.liuhui.ai.hud.HudI18n.t("Current Session");
                         HarnessHudState.UiMode sm = si != null ? HarnessHudState.UiMode.fromWire(si.mode()) : st.getUiMode();
                         msgHits.add(new MsgHit(e.sessionId(), stitle, sm, e.isUser(), buildSearchSnippet(txt, q), e.id()));
                     }
@@ -4061,18 +4127,18 @@ public final class AiImGuiStudio {
                         if (!seenEntryIds.add(e.id())) continue;
                         String txt = e.text() == null ? "" : e.text();
                         if (txt.toLowerCase(Locale.ROOT).contains(q)) {
-                            String stitle = sess.title() == null || sess.title().isBlank() ? net.liuhui.ai.hud.HudI18n.t("Untitled Chat", "未命名会话") : displayText(sess.title());
+                            String stitle = sess.title() == null || sess.title().isBlank() ? net.liuhui.ai.hud.HudI18n.t("Untitled Chat") : displayText(sess.title());
                             msgHits.add(new MsgHit(sess.id(), stitle, sm, e.isUser(), buildSearchSnippet(txt, q), e.id()));
                         }
                     }
                 }
                 if (!msgHits.isEmpty()) {
-                    paletteSectionHeader(net.liuhui.ai.hud.HudI18n.t("Message Matches", "聊天记录命中"), s);
+                    paletteSectionHeader(net.liuhui.ai.hud.HudI18n.t("Message Matches"), s);
                     for (MsgHit mh : msgHits) {
                         hitCount[0]++;
-                        String lead = (mh.isUser() ? net.liuhui.ai.hud.HudI18n.t("You: ", "你：") : net.liuhui.ai.hud.HudI18n.t("AI: ", "AI：")) + mh.snippet();
-                        String sub = net.liuhui.ai.hud.HudI18n.t("From session \"" + mh.sessionTitle() + "\"", "来自会话「" + mh.sessionTitle() + "」");
-                        if (paletteResultRow("pm_" + mh.entryId(), lead, sub, net.liuhui.ai.hud.HudI18n.t("History", "记录"), domainAccent(mh.mode()), rowW, s)) {
+                        String lead = (mh.isUser() ? net.liuhui.ai.hud.HudI18n.t("You: ") : net.liuhui.ai.hud.HudI18n.t("AI: ")) + mh.snippet();
+                        String sub = net.liuhui.ai.hud.HudI18n.tf("From session \"%s\"", mh.sessionTitle());
+                        if (paletteResultRow("pm_" + mh.entryId(), lead, sub, net.liuhui.ai.hud.HudI18n.t("History"), domainAccent(mh.mode()), rowW, s)) {
                             if (st.getUiMode() != mh.mode()) {
                                 HarnessNetworking.sendSwitchMode(mh.mode());
                             }
@@ -4099,11 +4165,11 @@ public final class AiImGuiStudio {
                     }
                 }
                 if (!matchedModels.isEmpty()) {
-                    paletteSectionHeader(net.liuhui.ai.hud.HudI18n.t("Switch Model", "切换模型"), s);
+                    paletteSectionHeader(net.liuhui.ai.hud.HudI18n.t("Switch Model"), s);
                     for (HarnessHudState.AvailableModelItem m : matchedModels) {
                         hitCount[0]++;
                         String sub = m.providerGroup() + (m.desc() != null && !m.desc().isBlank() ? (" · " + displayText(m.desc())) : "");
-                        if (paletteResultRow("pmd_" + m.id(), displayText(m.label()), sub, net.liuhui.ai.hud.HudI18n.t("Model", "模型"), AiImGuiTheme.ACCENT_HARNESS, rowW, s)) {
+                        if (paletteResultRow("pmd_" + m.id(), displayText(m.label()), sub, net.liuhui.ai.hud.HudI18n.t("Model"), AiImGuiTheme.ACCENT_HARNESS, rowW, s)) {
                             HarnessNetworking.sendSetModelThinking(m.id(), st.getSelectedThinking());
                             st.setCommandPaletteOpen(false);
                         }
@@ -4114,7 +4180,7 @@ public final class AiImGuiStudio {
             // 4) AI Personas / Custom Companions (when searching)
             if (!q.isEmpty()) {
                 List<HarnessHudState.PersonaItem> matchedPersonas = new ArrayList<>();
-                for (HarnessHudState.PersonaItem p : st.getPersonas()) {
+                for (HarnessHudState.PersonaItem p : st.getAllPersonas()) {
                     if (p.name().toLowerCase(Locale.ROOT).contains(q)
                             || p.id().toLowerCase(Locale.ROOT).contains(q)
                             || (p.desc() != null && p.desc().toLowerCase(Locale.ROOT).contains(q))) {
@@ -4123,11 +4189,11 @@ public final class AiImGuiStudio {
                     }
                 }
                 if (!matchedPersonas.isEmpty()) {
-                    paletteSectionHeader(net.liuhui.ai.hud.HudI18n.t("Switch Persona", "切换 AI 人设"), s);
+                    paletteSectionHeader(net.liuhui.ai.hud.HudI18n.t("Switch Persona"), s);
                     for (HarnessHudState.PersonaItem p : matchedPersonas) {
                         hitCount[0]++;
-                        String sub = p.desc() != null && !p.desc().isBlank() ? displayText(p.desc()) : (p.custom() ? net.liuhui.ai.hud.HudI18n.t("Custom Personas", "自定义私人伴聊") : net.liuhui.ai.hud.HudI18n.t("Built-in Personas", "内置伴聊人设"));
-                        if (paletteResultRow("pp_" + p.id(), displayText(p.name()), sub, net.liuhui.ai.hud.HudI18n.t("Persona", "人设"), AiImGuiTheme.ACCENT_CHAT, rowW, s)) {
+                        String sub = p.desc() != null && !p.desc().isBlank() ? displayText(p.desc()) : (p.custom() ? net.liuhui.ai.hud.HudI18n.t("Custom Personas") : net.liuhui.ai.hud.HudI18n.t("Built-in Personas"));
+                        if (paletteResultRow("pp_" + p.id(), displayText(p.name()), sub, net.liuhui.ai.hud.HudI18n.t("Persona"), AiImGuiTheme.ACCENT_CHAT, rowW, s)) {
                             if (st.getUiMode() != HarnessHudState.UiMode.CHAT) {
                                 HarnessNetworking.sendSwitchMode(HarnessHudState.UiMode.CHAT);
                             }
@@ -4150,11 +4216,11 @@ public final class AiImGuiStudio {
                     }
                 }
                 if (!matchedTasks.isEmpty()) {
-                    paletteSectionHeader(net.liuhui.ai.hud.HudI18n.t("Agent Tasks", "驻守代理任务"), s);
+                    paletteSectionHeader(net.liuhui.ai.hud.HudI18n.t("Agent Tasks"), s);
                     for (HarnessHudState.AgentTaskItem t : matchedTasks) {
                         hitCount[0]++;
-                        String sub = (t.enabled() ? net.liuhui.ai.hud.HudI18n.t("Running", "运行中") : net.liuhui.ai.hud.HudI18n.t("Paused", "已暂停")) + " · " + displayText(t.scheduleDesc() == null ? t.triggerType() : t.scheduleDesc());
-                        if (paletteResultRow("pt_" + t.id(), displayText(t.title()), sub, net.liuhui.ai.hud.HudI18n.t("Tasks", "任务"), AiImGuiTheme.ACCENT_AGENT, rowW, s)) {
+                        String sub = (t.enabled() ? net.liuhui.ai.hud.HudI18n.t("Running") : net.liuhui.ai.hud.HudI18n.t("Paused")) + " · " + displayText(t.scheduleDesc() == null ? t.triggerType() : t.scheduleDesc());
+                        if (paletteResultRow("pt_" + t.id(), displayText(t.title()), sub, net.liuhui.ai.hud.HudI18n.t("Tasks"), AiImGuiTheme.ACCENT_AGENT, rowW, s)) {
                             HarnessNetworking.sendSwitchMode(HarnessHudState.UiMode.AGENT);
                             if (st.supportsV13()) HarnessNetworking.sendAgentList();
                             st.setCommandPaletteOpen(false);
@@ -4166,56 +4232,57 @@ public final class AiImGuiStudio {
             // 6) Workspace Domains, Runbooks & Quick Actions
             record CmdDef(String id, String title, String sub, String tag, int accent, String kw, Runnable run) {}
             List<CmdDef> cmds = new ArrayList<>();
-            cmds.add(new CmdDef("c_chat", net.liuhui.ai.hud.HudI18n.t("Switch to Chat", "切换到对话"), net.liuhui.ai.hud.HudI18n.t("Natural chat and everyday server Q&A", "自然伴聊与日常服务器问答"), net.liuhui.ai.hud.HudI18n.t("Workspace", "工作区"), AiImGuiTheme.ACCENT_CHAT, net.liuhui.ai.hud.HudI18n.t("domain chat conversation 对话 聊天", "domain chat 对话 聊天"), () -> {
+            cmds.add(new CmdDef("c_chat", net.liuhui.ai.hud.HudI18n.t("Switch to Chat"), net.liuhui.ai.hud.HudI18n.t("Natural chat and everyday server Q&A"), net.liuhui.ai.hud.HudI18n.t("Workspace"), AiImGuiTheme.ACCENT_CHAT, net.liuhui.ai.hud.HudI18n.t("domain chat conversation"), () -> {
                 HarnessNetworking.sendSwitchMode(HarnessHudState.UiMode.CHAT);
                 st.setCommandPaletteOpen(false);
             }));
-            cmds.add(new CmdDef("c_agent", net.liuhui.ai.hud.HudI18n.t("Switch to Personal Agent", "切换到私人代理"), net.liuhui.ai.hud.HudI18n.t("Manage scheduled reminders, login alerts & TPS watchdogs", "管理定时提醒、登录通知与 TPS 看门狗"), net.liuhui.ai.hud.HudI18n.t("Workspace", "工作区"), AiImGuiTheme.ACCENT_AGENT, net.liuhui.ai.hud.HudI18n.t("domain agent reminders tasks 驻守 提醒 任务", "domain agent 驻守 提醒 任务"), () -> {
+            cmds.add(new CmdDef("c_agent", net.liuhui.ai.hud.HudI18n.t("Switch to Personal Agent"), net.liuhui.ai.hud.HudI18n.t("Manage scheduled reminders, login alerts & TPS watchdogs"), net.liuhui.ai.hud.HudI18n.t("Workspace"), AiImGuiTheme.ACCENT_AGENT, net.liuhui.ai.hud.HudI18n.t("domain agent reminders tasks"), () -> {
                 HarnessNetworking.sendSwitchMode(HarnessHudState.UiMode.AGENT);
                 if (st.supportsV13()) HarnessNetworking.sendAgentList();
                 st.setCommandPaletteOpen(false);
             }));
             if (staff) {
-                cmds.add(new CmdDef("c_harness", net.liuhui.ai.hud.HudI18n.t("Switch to Ops Harness", "切换到工程台"), net.liuhui.ai.hud.HudI18n.t("Server diagnostics, builder tools & multi-step plan approval", "运维探针、建筑辅助与多步计划审批"), net.liuhui.ai.hud.HudI18n.t("Workspace", "工作区"), AiImGuiTheme.ACCENT_HARNESS, net.liuhui.ai.hud.HudI18n.t("domain harness ops admin 工程 运维 管理", "domain harness 工程 运维 管理"), () -> {
+                cmds.add(new CmdDef("c_harness", net.liuhui.ai.hud.HudI18n.t("Switch to Ops Harness"), net.liuhui.ai.hud.HudI18n.t("Server diagnostics, builder tools & multi-step plan approval"), net.liuhui.ai.hud.HudI18n.t("Workspace"), AiImGuiTheme.ACCENT_HARNESS, net.liuhui.ai.hud.HudI18n.t("domain harness ops admin"), () -> {
                     HarnessNetworking.sendSwitchMode(HarnessHudState.UiMode.HARNESS);
                     st.setCommandPaletteOpen(false);
                 }));
-                cmds.add(new CmdDef("c_rb_tps", net.liuhui.ai.hud.HudI18n.t("Diagnose Server TPS & Lag Hotspots", "全服 TPS 与卡顿热点排障"), net.liuhui.ai.hud.HudI18n.t("Run read-only health probe to find lag sources", "一键调用只读健康探针分析卡顿来源"), "Runbook", AiImGuiTheme.ACCENT_GOLD_GATE, net.liuhui.ai.hud.HudI18n.t("runbook tps mspt lag health 卡顿 体检", "runbook tps mspt lag 卡顿 体检"), () -> {
+                cmds.add(new CmdDef("c_rb_tps", net.liuhui.ai.hud.HudI18n.t("Diagnose Server TPS & Lag Hotspots"), net.liuhui.ai.hud.HudI18n.t("Run read-only health probe to find lag sources"), "Runbook", AiImGuiTheme.ACCENT_GOLD_GATE, net.liuhui.ai.hud.HudI18n.t("runbook tps mspt lag health"), () -> {
                     HarnessNetworking.sendSwitchMode(HarnessHudState.UiMode.HARNESS);
-                    HarnessNetworking.sendAsk(net.liuhui.ai.hud.HudI18n.t("Run a read-only server TPS/MSPT and lag hotspot check", "请执行只读服务器 TPS/MSPT 与卡顿热点诊断"));
+                    HarnessNetworking.sendAsk(net.liuhui.ai.hud.HudI18n.t("Run a read-only server TPS/MSPT and lag hotspot check"));
                     st.setCommandPaletteOpen(false);
                 }));
-                cmds.add(new CmdDef("c_rb_fawe", net.liuhui.ai.hud.HudI18n.t("Inspect current FAWE selection", "体检当前 FAWE 建筑选区"), net.liuhui.ai.hud.HudI18n.t("Attach selection context and inspect block counts", "附加选区上下文并分析方块构成"), "Runbook", AiImGuiTheme.ACCENT_GOLD_GATE, net.liuhui.ai.hud.HudI18n.t("runbook fawe selection build 选区 建筑", "runbook fawe selection build 选区 建筑"), () -> {
+                cmds.add(new CmdDef("c_rb_fawe", net.liuhui.ai.hud.HudI18n.t("Inspect current FAWE selection"), net.liuhui.ai.hud.HudI18n.t("Attach selection context and inspect block counts"), "Runbook", AiImGuiTheme.ACCENT_GOLD_GATE, net.liuhui.ai.hud.HudI18n.t("runbook fawe selection build"), () -> {
                     HarnessNetworking.sendSwitchMode(HarnessHudState.UiMode.HARNESS);
                     if (!st.isContextChipAttached(HarnessHudState.CHIP_FAWE_SELECTION)) {
                         st.toggleContextChip(HarnessHudState.CHIP_FAWE_SELECTION);
                     }
-                    HarnessNetworking.sendAsk(net.liuhui.ai.hud.HudI18n.t("Inspect my current FAWE selection and block composition", "请体检我当前的 FAWE 建筑选区与方块构成"));
+                    HarnessNetworking.sendAsk(net.liuhui.ai.hud.HudI18n.t("Inspect my current FAWE selection and block composition"));
                     st.setCommandPaletteOpen(false);
                 }));
-                cmds.add(new CmdDef("c_rb_err", net.liuhui.ai.hud.HudI18n.t("Recent Plugin Errors", "最近插件报错摘要"), net.liuhui.ai.hud.HudI18n.t("Summarize recent server warnings & stack traces", "聚合近期服务端警告与异常栈"), "Runbook", AiImGuiTheme.ACCENT_GOLD_GATE, net.liuhui.ai.hud.HudI18n.t("runbook error log plugin 报错 日志", "runbook error log plugin 报错 日志"), () -> {
+                cmds.add(new CmdDef("c_rb_err", net.liuhui.ai.hud.HudI18n.t("Recent Plugin Errors"), net.liuhui.ai.hud.HudI18n.t("Summarize recent server warnings & stack traces"), "Runbook", AiImGuiTheme.ACCENT_GOLD_GATE, net.liuhui.ai.hud.HudI18n.t("runbook error log plugin"), () -> {
                     HarnessNetworking.sendSwitchMode(HarnessHudState.UiMode.HARNESS);
                     if (!st.isContextChipAttached(HarnessHudState.CHIP_RECENT_ERRORS)) {
                         st.toggleContextChip(HarnessHudState.CHIP_RECENT_ERRORS);
                     }
-                    HarnessNetworking.sendAsk(net.liuhui.ai.hud.HudI18n.t("Summarize recent plugin errors from the server log", "请聚合分析最近插件报错摘要"));
+                    HarnessNetworking.sendAsk(net.liuhui.ai.hud.HudI18n.t("Summarize recent plugin errors from the server log"));
                     st.setCommandPaletteOpen(false);
                 }));
             }
-            cmds.add(new CmdDef("c_new", net.liuhui.ai.hud.HudI18n.t("New Session", "新建当前域对话"), net.liuhui.ai.hud.HudI18n.t("Keep old chats and open a fresh session", "保留旧会话，开启一条空白新对话"), net.liuhui.ai.hud.HudI18n.t("Quick", "快捷"), AiImGuiTheme.STATE_OK, net.liuhui.ai.hud.HudI18n.t("new chat session 新建 对话", "new chat session 新建 对话"), () -> {
+            cmds.add(new CmdDef("c_new", net.liuhui.ai.hud.HudI18n.t("New Session"), net.liuhui.ai.hud.HudI18n.t("Keep old chats and open a fresh session"), net.liuhui.ai.hud.HudI18n.t("Quick"), AiImGuiTheme.STATE_OK, net.liuhui.ai.hud.HudI18n.t("new chat session"), () -> {
                 HarnessNetworking.sendNewChat(st.getActivePersonaId(), st.getUiMode());
                 st.setCommandPaletteOpen(false);
                 focusComposerNextFrame = true;
             }));
-            cmds.add(new CmdDef("c_model", net.liuhui.ai.hud.HudI18n.t("Open Model & Thinking Picker", "打开模型与思考深度选择器"), net.liuhui.ai.hud.HudI18n.t("Browse all available models and adjust thinking depth", "浏览全部服务商线路并调整 Codex 推理滑块"), net.liuhui.ai.hud.HudI18n.t("Quick", "快捷"), AiImGuiTheme.ACCENT_HARNESS, net.liuhui.ai.hud.HudI18n.t("model picker thinking 模型 思考", "model picker thinking 模型 思考"), () -> {
+            cmds.add(new CmdDef("c_model", net.liuhui.ai.hud.HudI18n.t("Open Model & Thinking Picker"), net.liuhui.ai.hud.HudI18n.t("Browse all available models and adjust thinking depth"), net.liuhui.ai.hud.HudI18n.t("Quick"), AiImGuiTheme.ACCENT_HARNESS, net.liuhui.ai.hud.HudI18n.t("model picker thinking"), () -> {
                 st.setCommandPaletteOpen(false);
                 activeImGuiPopup = "MODEL";
             }));
-            cmds.add(new CmdDef("c_pin", st.isPinnedMiniHud() ? net.liuhui.ai.hud.HudI18n.t("Unpin Mini Monitor", "取消固定迷你监控窗") : net.liuhui.ai.hud.HudI18n.t("Pin Mini Monitor", "固定迷你监控窗"), net.liuhui.ai.hud.HudI18n.t("Ctrl+P pins a compact live monitor overlay", "快捷键 Ctrl+P，在游戏画面角落常驻监控"), "Ctrl+P", AiImGuiTheme.TEXT_SECONDARY, net.liuhui.ai.hud.HudI18n.t("pin mini hud monitor 迷你 监控", "pin mini hud 迷你 监控"), () -> {
+            cmds.add(new CmdDef("c_pin", st.isPinnedMiniHud() ? net.liuhui.ai.hud.HudI18n.t("Unpin Mini Monitor") : net.liuhui.ai.hud.HudI18n.t("Pin Mini Monitor"), net.liuhui.ai.hud.HudI18n.t("Ctrl+P pins a compact live monitor overlay"), "Ctrl+P", AiImGuiTheme.TEXT_SECONDARY, net.liuhui.ai.hud.HudI18n.t("pin mini hud monitor"), () -> {
                 st.togglePinnedMiniHud();
+                LiuhuiAiHudClient.savePreferences();
                 st.setCommandPaletteOpen(false);
             }));
-            cmds.add(new CmdDef("c_settings", net.liuhui.ai.hud.HudI18n.t("Open Settings & Language", "打开界面与外观设置"), net.liuhui.ai.hud.HudI18n.t("Adjust scale, language, auto-fallback, and sound", "调整全局比例、字号、自动切源与提示音"), net.liuhui.ai.hud.HudI18n.t("Settings", "设置"), AiImGuiTheme.TEXT_SECONDARY, net.liuhui.ai.hud.HudI18n.t("settings scale font language 设置 缩放 字号", "settings scale font 设置 缩放 字号"), () -> {
+            cmds.add(new CmdDef("c_settings", net.liuhui.ai.hud.HudI18n.t("Open Settings & Language"), net.liuhui.ai.hud.HudI18n.t("Adjust scale, language, auto-fallback, and sound"), net.liuhui.ai.hud.HudI18n.t("Settings"), AiImGuiTheme.TEXT_SECONDARY, net.liuhui.ai.hud.HudI18n.t("settings scale font language"), () -> {
                 st.setCommandPaletteOpen(false);
                 activeImGuiPopup = "SETTINGS";
             }));
@@ -4230,7 +4297,7 @@ public final class AiImGuiStudio {
                 }
             }
             if (!matchedCmds.isEmpty()) {
-                paletteSectionHeader(net.liuhui.ai.hud.HudI18n.t("Workspace & Commands", "工作台与快捷指令"), s);
+                paletteSectionHeader(net.liuhui.ai.hud.HudI18n.t("Workspace & Commands"), s);
                 for (CmdDef c : matchedCmds) {
                     hitCount[0]++;
                     if (paletteResultRow(c.id(), c.title(), c.sub(), c.tag(), c.accent(), rowW, s)) {
@@ -4241,11 +4308,11 @@ public final class AiImGuiStudio {
 
             // 7) Always offer instant direct ask when user typed something
             if (!rawQuery.isEmpty()) {
-                paletteSectionHeader(net.liuhui.ai.hud.HudI18n.t("Ask Now", "直接提问"), s);
+                paletteSectionHeader(net.liuhui.ai.hud.HudI18n.t("Ask Now"), s);
                 hitCount[0]++;
                 String clippedAsk = clipTextToWidth(rawQuery, rowW - 180.0f * s);
-                if (paletteResultRow("c_direct_ask", net.liuhui.ai.hud.HudI18n.t("Ask AI directly: \"" + clippedAsk + "\"", "直接向当前 AI 提问：「" + clippedAsk + "」"),
-                        net.liuhui.ai.hud.HudI18n.t("Send this prompt in the current session", "立即在当前会话发送此问题"), net.liuhui.ai.hud.HudI18n.t("Send", "发送"), domAccent, rowW, s)) {
+                if (paletteResultRow("c_direct_ask", net.liuhui.ai.hud.HudI18n.tf("Ask AI directly: \"%s\"", clippedAsk),
+                        net.liuhui.ai.hud.HudI18n.t("Send this prompt in the current session"), net.liuhui.ai.hud.HudI18n.t("Send"), domAccent, rowW, s)) {
                     st.setCommandPaletteOpen(false);
                     HarnessNetworking.sendAsk(rawQuery);
                 }
@@ -4258,8 +4325,8 @@ public final class AiImGuiStudio {
             float fy = py + ph - footerH;
             dl.addLine(px + 12.0f * s, fy, px + pw - 12.0f * s, fy, AiImGuiTheme.PANE_BORDER, 1.0f);
             AiImGuiRuntime.get().pushCaptionFont();
-            String leftHint = net.liuhui.ai.hud.HudI18n.t("Search sessions · messages · models · personas · tasks · commands", "全域检索：会话 · 聊天正文 · 模型 · 人设 · 任务 · 指令");
-            String rightHint = net.liuhui.ai.hud.HudI18n.t("Total ", "共 ") + hitCount[0] + net.liuhui.ai.hud.HudI18n.t(" items", " 项");
+            String leftHint = net.liuhui.ai.hud.HudI18n.t("Search sessions · messages · models · personas · tasks · commands");
+            String rightHint = net.liuhui.ai.hud.HudI18n.t("Total ") + hitCount[0] + net.liuhui.ai.hud.HudI18n.t(" items");
             float ty = fy + (footerH - ImGui.getTextLineHeight()) * 0.5f;
             dl.addText(px + 16.0f * s, ty, AiImGuiTheme.TEXT_PLACEHOLDER, leftHint);
             ImVec2 rts = ImGui.calcTextSize(rightHint);
@@ -4457,20 +4524,20 @@ public final class AiImGuiStudio {
 
     private static String chipLabel(String chipId) {
         return switch (chipId) {
-            case HarnessHudState.CHIP_FAWE_SELECTION -> net.liuhui.ai.hud.HudI18n.t("FAWE Sel", "FAWE选区");
-            case HarnessHudState.CHIP_CURRENT_CHUNK -> net.liuhui.ai.hud.HudI18n.t("Local Chunk", "脚下区块");
-            case HarnessHudState.CHIP_LOOKING_AT -> net.liuhui.ai.hud.HudI18n.t("Look Target", "准星方块");
-            case HarnessHudState.CHIP_RECENT_ERRORS -> net.liuhui.ai.hud.HudI18n.t("Recent Errors", "最近报错");
+            case HarnessHudState.CHIP_FAWE_SELECTION -> net.liuhui.ai.hud.HudI18n.t("FAWE Sel");
+            case HarnessHudState.CHIP_CURRENT_CHUNK -> net.liuhui.ai.hud.HudI18n.t("Local Chunk");
+            case HarnessHudState.CHIP_LOOKING_AT -> net.liuhui.ai.hud.HudI18n.t("Look Target");
+            case HarnessHudState.CHIP_RECENT_ERRORS -> net.liuhui.ai.hud.HudI18n.t("Recent Errors");
             default -> chipId;
         };
     }
 
     private static String placeholderForMode(HarnessHudState.UiMode mode) {
         return switch (mode) {
-            case AGENT -> net.liuhui.ai.hud.HudI18n.t("Ask your Personal Agent or schedule a reminder... (Enter to send · Shift+Enter for newline)", "向驻守代理交代新提醒，或输入问题... (Enter 发送 · Shift+Enter 换行)");
-            case CHAT -> net.liuhui.ai.hud.HudI18n.t("Ask anything... (Enter to send · Shift+Enter newline · @ persona)", "问点什么... (Enter 发送 · Shift+Enter 换行 · @ 切换风格)");
-            case HARNESS -> net.liuhui.ai.hud.HudI18n.t("Describe an ops or building task, or paste logs... (Enter to send · Ctrl+K palette)", "描述运维或建筑工程任务，可粘贴日志... (Enter 发送 · Ctrl+K 命令)");
-            case EPHEMERAL -> net.liuhui.ai.hud.HudI18n.t("Ephemeral prompt (text-only · no memory · no export)... (Enter to send)", "输入临时创意内容（纯文本私聊 · 不入记忆 · 禁止导出）... (Enter 发送)");
+            case AGENT -> net.liuhui.ai.hud.HudI18n.t("Ask your Personal Agent or schedule a reminder... (Enter to send · Shift+Enter for newline)");
+            case CHAT -> net.liuhui.ai.hud.HudI18n.t("Ask anything... (Enter to send · Shift+Enter newline · @ persona)");
+            case HARNESS -> net.liuhui.ai.hud.HudI18n.t("Describe an ops or building task, or paste logs... (Enter to send · Ctrl+K palette)");
+            case EPHEMERAL -> net.liuhui.ai.hud.HudI18n.t("Ephemeral prompt (text-only · no memory · no export)... (Enter to send)");
         };
     }
 

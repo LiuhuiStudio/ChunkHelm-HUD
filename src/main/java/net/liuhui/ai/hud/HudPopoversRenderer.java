@@ -117,7 +117,7 @@ public final class HudPopoversRenderer {
 
         ctx.method_25303(tr, "⚡", popoverX + 12, popoverY + 12, CodexChromeRenderer.COL_MUTED);
 
-        String levelText = adjustable ? HarnessHudState.thinkingLabelCn(st.getSelectedThinking()) : net.liuhui.ai.hud.HudI18n.t("Fixed", "固定推理");
+        String levelText = adjustable ? HarnessHudState.thinkingLabelCn(st.getSelectedThinking()) : net.liuhui.ai.hud.HudI18n.t("Fixed");
         int lw = tr.method_1727(levelText);
         ctx.method_25303(tr, levelText, popoverX + (popoverW - lw) / 2, popoverY + 10,
                 adjustable ? CodexChromeRenderer.COL_BLUE_TEXT : CodexChromeRenderer.COL_MUTED);
@@ -148,7 +148,7 @@ public final class HudPopoversRenderer {
 
         if (!adjustable) {
             sliderVisible = false;
-            String fixedNote = net.liuhui.ai.hud.HudI18n.t("Fixed thinking depth for this model", "当前模型固定推理（不可调档）");
+            String fixedNote = net.liuhui.ai.hud.HudI18n.t("Fixed thinking depth for this model");
             int fnw = tr.method_1727(fixedNote);
             ctx.method_25303(tr, fixedNote, popoverX + (popoverW - fnw) / 2, popoverY + 47, CodexChromeRenderer.COL_DIM);
             return;
@@ -198,7 +198,7 @@ public final class HudPopoversRenderer {
         CodexChromeRenderer.drawSliderThumb(ctx, thumbCenterX - thumbSize / 2, sliderY - 1, thumbSize);
 
         if (anyTierLocked) {
-            String hint = net.liuhui.ai.hud.HudI18n.t("🔒 Higher tiers require Builder/Admin permission", "🔒 更高档位需建筑师/管理权限");
+            String hint = net.liuhui.ai.hud.HudI18n.t("🔒 Higher tiers require Builder/Admin permission");
             int hw = tr.method_1727(hint);
             ctx.method_25303(tr, hint, popoverX + (popoverW - hw) / 2, sliderY + 35, CodexChromeRenderer.COL_DIM);
         }
@@ -236,7 +236,7 @@ public final class HudPopoversRenderer {
         if (rawModels.isEmpty() && st.shouldUseLegacyModelFallback()) {
             legacyFallback = true;
             rawModels = List.of(
-                    new HarnessHudState.AvailableModelItem("auto", net.liuhui.ai.hud.HudI18n.t("Auto (Legacy)", "自动 (旧版兼容)"), net.liuhui.ai.hud.HudI18n.t("Legacy protocol default", "旧协议兼容默认"), st.getMaxThinking(),
+                    new HarnessHudState.AvailableModelItem("auto", net.liuhui.ai.hud.HudI18n.t("Auto (Legacy)"), net.liuhui.ai.hud.HudI18n.t("Legacy protocol default"), st.getMaxThinking(),
                             List.of("low", "medium", "high"), 128_000, "Auto", "OK", 0, -1)
             );
         }
@@ -257,18 +257,18 @@ public final class HudPopoversRenderer {
 
             boolean backHov = inRect(mouseX, mouseY, popoverX + 6, popoverY + 6, 46, 16);
             if (backHov) CodexChromeRenderer.drawHoverPill(ctx, popoverX + 6, popoverY + 6, 46, 16);
-            ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("‹ Thinking", "‹ 思考"), popoverX + 10, popoverY + 10, CodexChromeRenderer.COL_MUTED);
+            ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("‹ Thinking"), popoverX + 10, popoverY + 10, CodexChromeRenderer.COL_MUTED);
             hits.add(new HudLayoutMetrics.HitBox(popoverX + 6, popoverY + 6, 46, 16, () -> {
                 playClick.accept(1.1f);
                 st.setPopoverMode(HarnessHudState.PopoverMode.THINKING_SLIDER);
             }));
-            ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Select Model (0)", "选择模型 (0)"), popoverX + 58, popoverY + 10, CodexChromeRenderer.COL_TEXT);
+            ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Select Model (0)"), popoverX + 58, popoverY + 10, CodexChromeRenderer.COL_TEXT);
             ctx.method_25294(popoverX + 10, popoverY + 26, popoverX + popoverW - 10, popoverY + 27, CodexChromeRenderer.COL_DIVIDER);
 
-            String emptyTitle = net.liuhui.ai.hud.HudI18n.t("No models available on server", "当前服务端暂无可用模型");
+            String emptyTitle = net.liuhui.ai.hud.HudI18n.t("No models available on server");
             int ew = tr.method_1727(emptyTitle);
             ctx.method_25303(tr, emptyTitle, popoverX + (popoverW - ew) / 2, popoverY + 40, CodexChromeRenderer.COL_MUTED);
-            String emptyHint = net.liuhui.ai.hud.HudI18n.t("Check server provider config or contact an admin", "请检查服务端模型配置或联系管理员");
+            String emptyHint = net.liuhui.ai.hud.HudI18n.t("Check server provider config or contact an admin");
             int hw = tr.method_1727(emptyHint);
             ctx.method_25303(tr, emptyHint, popoverX + (popoverW - hw) / 2, popoverY + 55, CodexChromeRenderer.COL_DIM);
             return;
@@ -332,15 +332,15 @@ public final class HudPopoversRenderer {
         // Header
         boolean backHov = inRect(mouseX, mouseY, popoverX + 6, popoverY + 6, 46, 16);
         if (backHov) CodexChromeRenderer.drawHoverPill(ctx, popoverX + 6, popoverY + 6, 46, 16);
-        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("‹ Thinking", "‹ 思考"), popoverX + 10, popoverY + 10, CodexChromeRenderer.COL_MUTED);
+        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("‹ Thinking"), popoverX + 10, popoverY + 10, CodexChromeRenderer.COL_MUTED);
         hits.add(new HudLayoutMetrics.HitBox(popoverX + 6, popoverY + 6, 46, 16, () -> {
             playClick.accept(1.1f);
             st.setPopoverMode(HarnessHudState.PopoverMode.THINKING_SLIDER);
         }));
 
         String hdrTitle = legacyFallback
-                ? net.liuhui.ai.hud.HudI18n.t("Select Model (Legacy)", "选择模型 (兼容)")
-                : (net.liuhui.ai.hud.HudI18n.t("Select Model (", "选择模型 (") + rawModels.size() + ")");
+                ? net.liuhui.ai.hud.HudI18n.t("Select Model (Legacy)")
+                : (net.liuhui.ai.hud.HudI18n.t("Select Model (") + rawModels.size() + ")");
         ctx.method_25303(tr, hdrTitle, popoverX + 58, popoverY + 10, CodexChromeRenderer.COL_TEXT);
 
         if (scrollable) {
@@ -402,9 +402,9 @@ public final class HudPopoversRenderer {
 
             String statusTag = switch (m.healthStatus()) {
                 case "OK" -> m.latencyMs() > 0 ? (m.latencyMs() + "ms") : "";
-                case "COOLDOWN" -> (m.cooldownSec() > 0 ? (net.liuhui.ai.hud.HudI18n.t("Cooldown", "冷却") + m.cooldownSec() + "s") : net.liuhui.ai.hud.HudI18n.t("Cooldown", "冷却中"));
-                case "UNCONFIGURED" -> net.liuhui.ai.hud.HudI18n.t("Unconfigured", "未配置");
-                default -> net.liuhui.ai.hud.HudI18n.t("Error", "异常");
+                case "COOLDOWN" -> (m.cooldownSec() > 0 ? (net.liuhui.ai.hud.HudI18n.t("Cooldown") + m.cooldownSec() + "s") : net.liuhui.ai.hud.HudI18n.t("Cooldown"));
+                case "UNCONFIGURED" -> net.liuhui.ai.hud.HudI18n.t("Unconfigured");
+                default -> net.liuhui.ai.hud.HudI18n.t("Error");
             };
             int statusCol = switch (m.healthStatus()) {
                 case "OK" -> CodexChromeRenderer.COL_DIM;
@@ -412,7 +412,7 @@ public final class HudPopoversRenderer {
                 default -> CodexChromeRenderer.COL_RED;
             };
             String rightTag = !statusTag.isEmpty() ? statusTag
-                    : ((m.supportedThinking().size() <= 1) ? net.liuhui.ai.hud.HudI18n.t("Fixed", "固定") : ("≤" + HarnessHudState.thinkingLabelCn(m.maxThinking())));
+                    : ((m.supportedThinking().size() <= 1) ? net.liuhui.ai.hud.HudI18n.t("Fixed") : ("≤" + HarnessHudState.thinkingLabelCn(m.maxThinking())));
             int rw = tr.method_1727(rightTag);
             ctx.method_25303(tr, rightTag, popoverX + popoverW - rw - rowRightPad, y + 6, statusCol);
 
@@ -442,7 +442,7 @@ public final class HudPopoversRenderer {
             int thumbY = trackY + Math.round((trackH - thumbH) * (modelListScroll / (float) Math.max(1, modelListMaxScroll)));
             ctx.method_25294(trackX, thumbY, trackX + 2, thumbY + thumbH, 0x8893C5FD);
 
-            String hint = net.liuhui.ai.hud.HudI18n.t("↕ Scroll · ", "↕ 滚轮翻页 · ") + (modelListScroll + 1) + "-" + Math.min(rows.size(), modelListScroll + visibleRows) + "/" + rows.size();
+            String hint = net.liuhui.ai.hud.HudI18n.t("↕ Scroll · ") + (modelListScroll + 1) + "-" + Math.min(rows.size(), modelListScroll + visibleRows) + "/" + rows.size();
             int hw = tr.method_1727(hint);
             ctx.method_25303(tr, hint, popoverX + (popoverW - hw) / 2, popoverY + headerH + visibleRows * rowH + 3,
                     CodexChromeRenderer.COL_DIM);
@@ -477,7 +477,7 @@ public final class HudPopoversRenderer {
         CodexChromeRenderer.drawPopoverCard(ctx, popoverX, popoverY, popoverW, popoverH);
 
         int titleMaxW = scrollable ? (popoverW - 76) : (popoverW - 44);
-        ctx.method_25303(tr, HudFeedAndComposerRenderer.trim(tr, net.liuhui.ai.hud.HudI18n.t("Built-in Personas", "选择官方预设"), titleMaxW), popoverX + 12, popoverY + 12, CodexChromeRenderer.COL_TEXT);
+        ctx.method_25303(tr, HudFeedAndComposerRenderer.trim(tr, net.liuhui.ai.hud.HudI18n.t("Built-in Personas"), titleMaxW), popoverX + 12, popoverY + 12, CodexChromeRenderer.COL_TEXT);
 
         if (scrollable) {
             int upX = popoverX + popoverW - 58;
@@ -559,8 +559,8 @@ public final class HudPopoversRenderer {
         boolean newBotHov = canCreate && inRect(mouseX, mouseY, popoverX + 12, footY, popoverW - 24, 18);
         if (newBotHov) CodexChromeRenderer.drawHoverPill(ctx, popoverX + 12, footY, popoverW - 24, 18);
         String footLbl = canCreate
-                ? (net.liuhui.ai.hud.HudI18n.t("＋ New Custom Persona (", "＋ 新建自定义风格 (") + curBots + "/" + botCap + ")")
-                : (net.liuhui.ai.hud.HudI18n.t("Custom persona limit reached (", "自定义风格已达上限 (") + curBots + "/" + botCap + ")");
+                ? (net.liuhui.ai.hud.HudI18n.t("\uFF0B New Custom Persona (") + curBots + "/" + botCap + ")")
+                : (net.liuhui.ai.hud.HudI18n.t("Custom persona limit reached (") + curBots + "/" + botCap + ")");
         int fw = tr.method_1727(footLbl);
         ctx.method_25303(tr, footLbl, popoverX + (popoverW - fw) / 2, footY + 5,
                 canCreate ? CodexChromeRenderer.COL_BLUE_TEXT : CodexChromeRenderer.COL_DIM);
@@ -591,28 +591,28 @@ public final class HudPopoversRenderer {
 
         int y = popoverY + 8;
         if (showApprovalToggle) {
-            String modeToggleLbl = st.isApprovalMode() ? net.liuhui.ai.hud.HudI18n.t("🛡 Mode: Plan Approval", "🛡 权限：帮我批准") : net.liuhui.ai.hud.HudI18n.t("🔒 Mode: Read-Only", "🔒 权限：只读问答");
+            String modeToggleLbl = st.isApprovalMode() ? net.liuhui.ai.hud.HudI18n.t("🛡 Mode: Plan Approval") : net.liuhui.ai.hud.HudI18n.t("🔒 Mode: Read-Only");
             y = drawMenuRow(ctx, tr, popoverX + 6, y, popoverW - 12, modeToggleLbl, mouseX, mouseY, hits, () -> {
                 playClick.accept(1.1f);
                 st.toggleApprovalMode();
                 st.setPopoverMode(HarnessHudState.PopoverMode.NONE);
             });
         }
-        y = drawMenuRow(ctx, tr, popoverX + 6, y, popoverW - 12, net.liuhui.ai.hud.HudI18n.t("✎ New Chat", "✎ 开启新聊天"), mouseX, mouseY, hits, () -> {
+        y = drawMenuRow(ctx, tr, popoverX + 6, y, popoverW - 12, net.liuhui.ai.hud.HudI18n.t("✎ New Chat"), mouseX, mouseY, hits, () -> {
             playClick.accept(1.15f);
             HarnessHudState.triggerNewChat(st, HarnessNetworking::sendNewChat);
             st.setPopoverMode(HarnessHudState.PopoverMode.NONE);
         });
-        y = drawMenuRow(ctx, tr, popoverX + 6, y, popoverW - 12, net.liuhui.ai.hud.HudI18n.t("✦ Switch Persona", "✦ 切换预设风格"), mouseX, mouseY, hits, () -> {
+        y = drawMenuRow(ctx, tr, popoverX + 6, y, popoverW - 12, net.liuhui.ai.hud.HudI18n.t("✦ Switch Persona"), mouseX, mouseY, hits, () -> {
             playClick.accept(1.15f);
             st.setPopoverMode(HarnessHudState.PopoverMode.PRESET_PICKER);
         });
-        y = drawMenuRow(ctx, tr, popoverX + 6, y, popoverW - 12, net.liuhui.ai.hud.HudI18n.t("＋ New Custom Persona", "＋ 新建自定义风格"), mouseX, mouseY, hits, () -> {
+        y = drawMenuRow(ctx, tr, popoverX + 6, y, popoverW - 12, net.liuhui.ai.hud.HudI18n.t("\uFF0B New Custom Persona"), mouseX, mouseY, hits, () -> {
             playClick.accept(1.15f);
             st.resetCreateBotForm();
             st.setPopoverMode(HarnessHudState.PopoverMode.CREATE_BOT);
         });
-        drawMenuRow(ctx, tr, popoverX + 6, y, popoverW - 12, net.liuhui.ai.hud.HudI18n.t("↻ Refresh Server Status", "↻ 刷新服务器状态"), mouseX, mouseY, hits, () -> {
+        drawMenuRow(ctx, tr, popoverX + 6, y, popoverW - 12, net.liuhui.ai.hud.HudI18n.t("↻ Refresh Server Status"), mouseX, mouseY, hits, () -> {
             playClick.accept(1.15f);
             HarnessNetworking.sendRefreshOverview();
             st.setPopoverMode(HarnessHudState.PopoverMode.NONE);
@@ -649,29 +649,29 @@ public final class HudPopoversRenderer {
         ctx.method_25294(0, 0, layout.screenW(), layout.screenH(), 0x66000000);
         CodexChromeRenderer.drawPopoverCard(ctx, popoverX, popoverY, popoverW, popoverH);
 
-        ctx.method_25303(tr, HudI18n.t("New Custom Persona", "新建自定义风格"), popoverX + 14, popoverY + 12, CodexChromeRenderer.COL_TEXT);
+        ctx.method_25303(tr, HudI18n.t("New Custom Persona"), popoverX + 14, popoverY + 12, CodexChromeRenderer.COL_TEXT);
         int cx = popoverX + popoverW - 24;
         hits.add(new HudLayoutMetrics.HitBox(cx, popoverY + 8, 16, 16, () -> st.setPopoverMode(HarnessHudState.PopoverMode.NONE)));
         ctx.method_25303(tr, "×", cx + 5, popoverY + 12, CodexChromeRenderer.COL_MUTED);
 
-        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Name (max 16 chars)", "名称 (最多16字)"), popoverX + 14, popoverY + 32, CodexChromeRenderer.COL_MUTED);
+        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Name (max 16 chars)"), popoverX + 14, popoverY + 32, CodexChromeRenderer.COL_MUTED);
         int f1Y = popoverY + 44;
         boolean f1Act = st.getCreateBotFocusField() == 0;
         CodexChromeRenderer.drawSubtlePill(ctx, popoverX + 14, f1Y, popoverW - 28, 20);
         if (f1Act) ctx.method_25294(popoverX + 16, f1Y + 19, popoverX + popoverW - 16, f1Y + 20, CodexChromeRenderer.COL_BLUE);
         String nText = st.getCreateBotName();
-        String nShow = nText.isEmpty() ? net.liuhui.ai.hud.HudI18n.t("e.g. Medieval Architect", "例如：小猫建筑搭子") : nText + (f1Act && (now / 500L) % 2 == 0 ? "|" : "");
+        String nShow = nText.isEmpty() ? net.liuhui.ai.hud.HudI18n.t("e.g. Medieval Architect") : nText + (f1Act && (now / 500L) % 2 == 0 ? "|" : "");
         ctx.method_25303(tr, HudFeedAndComposerRenderer.trim(tr, nShow, popoverW - 40), popoverX + 20, f1Y + 6,
                 nText.isEmpty() ? CodexChromeRenderer.COL_DIM : CodexChromeRenderer.COL_TEXT);
         hits.add(new HudLayoutMetrics.HitBox(popoverX + 14, f1Y, popoverW - 28, 20, () -> st.setCreateBotFocusField(0)));
 
-        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Style description (min 4 chars)", "语气与性格描述 (至少4字)"), popoverX + 14, popoverY + 72, CodexChromeRenderer.COL_MUTED);
+        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Style description (min 4 chars)"), popoverX + 14, popoverY + 72, CodexChromeRenderer.COL_MUTED);
         int f2Y = popoverY + 84;
         boolean f2Act = st.getCreateBotFocusField() == 1;
         CodexChromeRenderer.drawSubtlePill(ctx, popoverX + 14, f2Y, popoverW - 28, 24);
         if (f2Act) ctx.method_25294(popoverX + 16, f2Y + 23, popoverX + popoverW - 16, f2Y + 24, CodexChromeRenderer.COL_BLUE);
         String sText = st.getCreateBotStyle();
-        String sShow = sText.isEmpty() ? net.liuhui.ai.hud.HudI18n.t("e.g. Concise builder focused on stone palettes and lighting", "例如：温柔细致，擅长古建配色与路网推荐") : sText + (f2Act && (now / 500L) % 2 == 0 ? "|" : "");
+        String sShow = sText.isEmpty() ? net.liuhui.ai.hud.HudI18n.t("e.g. Concise builder focused on stone palettes and lighting") : sText + (f2Act && (now / 500L) % 2 == 0 ? "|" : "");
         ctx.method_25303(tr, HudFeedAndComposerRenderer.trimTail(tr, sShow, popoverW - 40), popoverX + 20, f2Y + 8,
                 sText.isEmpty() ? CodexChromeRenderer.COL_DIM : CodexChromeRenderer.COL_TEXT);
         hits.add(new HudLayoutMetrics.HitBox(popoverX + 14, f2Y, popoverW - 28, 24, () -> st.setCreateBotFocusField(1)));
@@ -682,7 +682,7 @@ public final class HudPopoversRenderer {
         boolean ready = !nText.trim().isEmpty() && sText.trim().length() >= 4;
         if (ready) CodexChromeRenderer.drawBluePill(ctx, subX, subY, subW, 20);
         else CodexChromeRenderer.drawSubtlePill(ctx, subX, subY, subW, 20);
-        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Create & Activate", "创建并启用"), subX + 12, subY + 6, ready ? 0xFFFFFFFF : CodexChromeRenderer.COL_DIM);
+        ctx.method_25303(tr, net.liuhui.ai.hud.HudI18n.t("Create & Activate"), subX + 12, subY + 6, ready ? 0xFFFFFFFF : CodexChromeRenderer.COL_DIM);
         hits.add(new HudLayoutMetrics.HitBox(subX, subY, subW, 20, () -> {
             if (ready) {
                 playClick.accept(1.25f);
@@ -709,7 +709,7 @@ public final class HudPopoversRenderer {
         CodexChromeRenderer.drawPopoverCard(ctx, popoverX, popoverY, popoverW, popoverH);
 
         // Header
-        ctx.method_25303(tr, HudI18n.t("⚙ Settings", net.liuhui.ai.hud.HudI18n.t("⚙ Settings", "⚙ 界面设置")), popoverX + 12, popoverY + 10, CodexChromeRenderer.COL_TEXT);
+        ctx.method_25303(tr, HudI18n.t("⚙ Settings"), popoverX + 12, popoverY + 10, CodexChromeRenderer.COL_TEXT);
         int cx = popoverX + popoverW - 22;
         if (inRect(mouseX, mouseY, cx, popoverY + 6, 16, 16)) CodexChromeRenderer.drawHoverPill(ctx, cx, popoverY + 6, 16, 16);
         ctx.method_25303(tr, "×", cx + 5, popoverY + 10, CodexChromeRenderer.COL_MUTED);
@@ -718,7 +718,7 @@ public final class HudPopoversRenderer {
 
         // Row 1: Global uiScale
         int r1Y = popoverY + 34;
-        ctx.method_25303(tr, HudI18n.t("UI Scale ", net.liuhui.ai.hud.HudI18n.t("UI Scale ", "界面缩放 ")) + st.getUiScalePercent() + "%", popoverX + 12, r1Y + 4, CodexChromeRenderer.COL_MUTED);
+        ctx.method_25303(tr, HudI18n.t("UI Scale ") + st.getUiScalePercent() + "%", popoverX + 12, r1Y + 4, CodexChromeRenderer.COL_MUTED);
         int plusX = popoverX + popoverW - 30;
         int minusX = plusX - 22;
         drawSettingsBtn(ctx, tr, minusX, r1Y, 18, 16, "-", mouseX, mouseY, CodexChromeRenderer.COL_TEXT, hits, () -> {
@@ -735,8 +735,8 @@ public final class HudPopoversRenderer {
         // Row 2: Sound toggle
         int r2Y = popoverY + 56;
         boolean snd = st.isSoundEnabled();
-        ctx.method_25303(tr, HudI18n.t("Sound", net.liuhui.ai.hud.HudI18n.t("Sound", "提示音效")), popoverX + 12, r2Y + 4, CodexChromeRenderer.COL_MUTED);
-        drawSettingsBtn(ctx, tr, popoverX + popoverW - 44, r2Y, 32, 16, snd ? HudI18n.t("On", net.liuhui.ai.hud.HudI18n.t("On", "开")) : HudI18n.t("Off", net.liuhui.ai.hud.HudI18n.t("Off", "关")),
+        ctx.method_25303(tr, HudI18n.t("Sound"), popoverX + 12, r2Y + 4, CodexChromeRenderer.COL_MUTED);
+        drawSettingsBtn(ctx, tr, popoverX + popoverW - 44, r2Y, 32, 16, snd ? HudI18n.t("On") : HudI18n.t("Off"),
                 mouseX, mouseY, snd ? CodexChromeRenderer.COL_EMERALD : CodexChromeRenderer.COL_DIM, hits, () -> {
                     boolean next = st.toggleSoundEnabled();
                     LiuhuiAiHudClient.savePreferences();
@@ -747,8 +747,8 @@ public final class HudPopoversRenderer {
         int r3Y = popoverY + 78;
         boolean supportsV12 = st.supportsV12();
         boolean af = st.isAutoFallback();
-        String afLbl = !supportsV12 ? "v1.2" : (af ? HudI18n.t("On", net.liuhui.ai.hud.HudI18n.t("On", "开")) : HudI18n.t("Off", net.liuhui.ai.hud.HudI18n.t("Off", "关")));
-        ctx.method_25303(tr, HudI18n.t("429 Auto-Fallback", net.liuhui.ai.hud.HudI18n.t("429 Auto-Fallback", "429 自动切模")), popoverX + 12, r3Y + 4,
+        String afLbl = !supportsV12 ? "v1.2" : (af ? HudI18n.t("On") : HudI18n.t("Off"));
+        ctx.method_25303(tr, HudI18n.t("429 Auto-Fallback"), popoverX + 12, r3Y + 4,
                 supportsV12 ? CodexChromeRenderer.COL_MUTED : 0xFF52525B);
         drawSettingsBtn(ctx, tr, popoverX + popoverW - 44, r3Y, 32, 16, afLbl,
                 mouseX, mouseY,
@@ -756,7 +756,7 @@ public final class HudPopoversRenderer {
                 hits, () -> {
                     if (!st.supportsV12()) {
                         playClick.accept(0.85f);
-                        st.setStatusNotice(st.getUnsupportedReasonLabel(2) + HudI18n.t("; auto-fallback unsupported", net.liuhui.ai.hud.HudI18n.t("; auto-fallback unsupported", "，不支持自动切模")), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+                        st.setStatusNotice(st.getUnsupportedReasonLabel(2) + HudI18n.t("; auto-fallback unsupported"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
                         return;
                     }
                     boolean next = !st.isAutoFallback();
@@ -765,7 +765,7 @@ public final class HudPopoversRenderer {
                         playClick.accept(next ? 1.15f : 0.95f);
                     } else {
                         playClick.accept(0.85f);
-                        st.setStatusNotice(HudI18n.t("Setting not sent; check connection", net.liuhui.ai.hud.HudI18n.t("Setting not sent; check connection", "设置未发送，请检查连接")), HarnessHudState.STATUS_NOTICE_DURATION_MS);
+                        st.setStatusNotice(HudI18n.t("Setting not sent; check connection"), HarnessHudState.STATUS_NOTICE_DURATION_MS);
                     }
                 });
 
@@ -777,17 +777,18 @@ public final class HudPopoversRenderer {
                     playClick.accept(1.1f);
                     HudI18n.setMode(HudI18n.getMode().next());
                     LiuhuiAiHudClient.savePreferences();
+                    HarnessNetworking.sendHello();
                 });
 
         // Row 4: Switch back to V5 Desktop ImGui Studio
         int r4Y = popoverY + 123;
         int imBtnW = popoverW - 24;
-        drawSettingsBtn(ctx, tr, popoverX + 12, r4Y, imBtnW, 18, HudI18n.t("✦ Switch to ImGui Studio", net.liuhui.ai.hud.HudI18n.t("✦ Switch to ImGui Studio", "✦ 切回桌面级 ImGui 工作室")), mouseX, mouseY,
+        drawSettingsBtn(ctx, tr, popoverX + 12, r4Y, imBtnW, 18, HudI18n.t("✦ Switch to ImGui Studio"), mouseX, mouseY,
                 CodexChromeRenderer.COL_BLUE_TEXT, hits, () -> {
                     playClick.accept(1.2f);
                     st.setUseImGui(true);
                     st.setPopoverMode(HarnessHudState.PopoverMode.NONE);
-                    st.setStatusNotice(HudI18n.t("Switched to Desktop ImGui Studio", net.liuhui.ai.hud.HudI18n.t("Switched to ImGui Studio", "已切回桌面级 ImGui 工作室")), 2_500L);
+                    st.setStatusNotice(HudI18n.t("Switched to Desktop ImGui Studio"), 2_500L);
                     LiuhuiAiHudClient.savePreferences();
                 });
 
@@ -796,7 +797,7 @@ public final class HudPopoversRenderer {
         int rstW = 92;
         int rstX = popoverX + (popoverW - rstW) / 2;
         boolean isDefault = Math.abs(st.getUiScale() - HudPreferencesStore.DEFAULT_UI_SCALE) < 0.01f;
-        drawSettingsBtn(ctx, tr, rstX, r5Y, rstW, 18, HudI18n.t("Reset Scale", net.liuhui.ai.hud.HudI18n.t("Reset Scale", "重置默认缩放")), mouseX, mouseY,
+        drawSettingsBtn(ctx, tr, rstX, r5Y, rstW, 18, HudI18n.t("Reset Scale"), mouseX, mouseY,
                 isDefault ? CodexChromeRenderer.COL_DIM : CodexChromeRenderer.COL_MUTED, hits, () -> {
                     playClick.accept(1.1f);
                     st.setUiScale(HudPreferencesStore.DEFAULT_UI_SCALE);

@@ -1,8 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "liuhui_ai_hud",
-  "version": "5.7.4",
+  "version": "5.7.5",
   "name": "ChunkHelm HUD",
+  "license": "MIT",
   "description": "Permanently free MIT open-source native Dear ImGui 1.92.7.1 companion HUD for ChunkHelm on Fabric 1.21.11.",
   "authors": [
     "Liuhui Studio",
@@ -23,6 +24,6 @@
     "fabric-api": "*"
   },
   "custom": {
-    "engineeringRelease": "V5.7.4"
+    "engineeringRelease": "V5.7.5"
   }
 }
