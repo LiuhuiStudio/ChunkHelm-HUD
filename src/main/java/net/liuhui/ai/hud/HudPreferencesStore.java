@@ -158,7 +158,7 @@ public final class HudPreferencesStore {
 
             tmp = (parent != null ? parent : Path.of(".")).resolve(configFile.getFileName().toString() + ".tmp");
             try (OutputStream out = Files.newOutputStream(tmp)) {
-                props.store(out, "ChunkHelm HUD v5.7.2 Local Preferences");
+                props.store(out, "ChunkHelm HUD v5.7.3 Local Preferences");
             }
             try {
                 Files.move(tmp, configFile, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);

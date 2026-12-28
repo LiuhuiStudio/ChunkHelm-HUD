@@ -113,7 +113,7 @@ public final class HarnessHudState {
         }
     }
 
-    public static final String MOD_VERSION = "5.7.2";
+    public static final String MOD_VERSION = "5.7.3";
     public static final int PROTOCOL_MINOR = 5;
     public static final String DEFAULT_SESSION_BUCKET = "_default";
     public static final int MAX_QUESTION_CODEPOINTS = 360;
@@ -4083,7 +4083,8 @@ public final class HarnessHudState {
         String entryPersonaId = (personaId != null && !personaId.isBlank())
                 ? personaId : (isCurrentSession ? this.activePersonaId : "default");
         String entryPersonaBadge = (personaBadge != null && !personaBadge.isBlank())
-                ? personaBadge : (isCurrentSession ? this.activePersonaBadge : "✦ 流徽助手");
+                ? HudI18n.localizePersonaBadge(personaBadge)
+                : (isCurrentSession ? HudI18n.localizePersonaBadge(this.activePersonaBadge) : HudI18n.defaultPersonaBadge());
 
         if (isCurrentSession && !isStaleOlderRequest) {
             this.scrollOffset = 0;

@@ -943,7 +943,7 @@ public final class HarnessHudStateTest {
         assertEq(3, st.getServerProtocolMinor(), "v1.3 server reports protocolMinor=3");
         assertTrue(st.supportsV12() && st.supportsV13() && !st.supportsV14(), "supportsV12/13 true & supportsV14 false on v1.3 server");
 
-        assertEq("5.7.2", HarnessHudState.MOD_VERSION, "MOD_VERSION must match V5.7.2 (5.7.2)");
+        assertEq("5.7.3", HarnessHudState.MOD_VERSION, "MOD_VERSION must match V5.7.3 (5.7.3)");
     }
 
     private static void testHA_LazySessionPromotion() {
@@ -1032,7 +1032,7 @@ public final class HarnessHudStateTest {
     }
 
     private static void testHB_OrdinaryAskVsLockedRetry() {
-        HarnessHudState.AskRequest ordinary = HarnessHudState.buildOrdinaryAskRequest("@SparkBot 现在几点", false);
+        HarnessHudState.AskRequest ordinary = HarnessHudState.buildOrdinaryAskRequest("@MascotBot 现在几点", false);
         assertEq("ASK", ordinary.op(), "H-B: ordinary op is ASK");
         assertEq("", ordinary.targetSessionId(), "H-B: ordinary ASK MUST send empty targetSessionId");
         assertEq("", ordinary.overrideModelId(), "H-B: ordinary ASK sends empty overrideModelId");
@@ -2369,7 +2369,7 @@ public final class HarnessHudStateTest {
         st.resetOnDisconnect();
 
         // 1. MOD_VERSION & Protocol v1.5 negotiation
-        assertEq("5.7.2", HarnessHudState.MOD_VERSION, "V5.7.2: MOD_VERSION=5.7.2");
+        assertEq("5.7.3", HarnessHudState.MOD_VERSION, "V5.7.3: MOD_VERSION=5.7.3");
         assertEq(5, HarnessHudState.PROTOCOL_MINOR, "V5.0: PROTOCOL_MINOR=5");
         assertEq("{\"op\":\"HELLO\",\"v\":1,\"protocolMinor\":5,\"modVersion\":\"5.4.4\",\"activeMode\":\"CHAT\"}",
                 HarnessHudState.buildHelloJson(5, "5.4.4", HarnessHudState.UiMode.CHAT),
@@ -2621,7 +2621,7 @@ public final class HarnessHudStateTest {
 
     private static void testV56_CustomAvatarSsrfPrivacyConfirmAndServerGating() throws Exception {
         // 1. Version alignment
-        assertEq("5.7.2", HarnessHudState.MOD_VERSION, "V5.7.2: MOD_VERSION bumped to 5.7.2");
+        assertEq("5.7.3", HarnessHudState.MOD_VERSION, "V5.7.3: MOD_VERSION bumped to 5.7.3");
 
         // 2. CustomAvatarLoader local file validation + square crop/scale + magic bytes + size/dim limits
         Path tmpDir = Files.createTempDirectory("liuhui_hud_v56_av_");
@@ -2756,7 +2756,7 @@ public final class HarnessHudStateTest {
     private static void testV57_LocalExportAndEphemeralCreativeIsolation() throws Exception {
         Path tmpDir = Files.createTempDirectory("liuhui_hud_v57_");
         try {
-            assertEq("5.7.2", HarnessHudState.MOD_VERSION, "V5.7.2: MOD_VERSION bumped to 5.7.2");
+            assertEq("5.7.3", HarnessHudState.MOD_VERSION, "V5.7.3: MOD_VERSION bumped to 5.7.3");
             String safeFn = HudChatExporter.sanitizeTitleForFilename("../../etc/passwd:bad*<>|?");
             assertTrue(!safeFn.contains("..") && !safeFn.contains("/") && !safeFn.contains("\\")
                     && !safeFn.contains(":") && !safeFn.contains("*"),
@@ -2768,13 +2768,13 @@ public final class HarnessHudStateTest {
                     new HarnessHudState.FeedEntry(1L, true, false, "default", "玩家",
                             "帮我写一份主城游览路线，勿泄露 sk-secret1234567890", "", List.of(), List.of(), 0L, -1.0),
                     new HarnessHudState.FeedEntry(2L, false, false, "default", "流徽助手 sk-BadgeSecret1234567890",
-                            "推荐先逛Citadel，再乘环线列车。", "", List.of(new HarnessHudState.TraceItem("kb_search", "RAW_TOOL_INTERNAL_DUMP", 12L, true)),
+                            "推荐先逛CityHall，再乘环线列车。", "", List.of(new HarnessHudState.TraceItem("kb_search", "RAW_TOOL_INTERNAL_DUMP", 12L, true)),
                             List.of(), 420L, 65.0),
                     new HarnessHudState.FeedEntry(3L, false, true, "default", "流徽助手",
                             "ERROR_CARD_INTERNAL", "", List.of(), List.of(), 50L, -1.0)
             );
             long fixedTs = 1_800_000_000_000L;
-            String secretTitle = "../../Citadel:路线*? sk-TestKey12345678901234567890";
+            String secretTitle = "../../CityHall:路线*? sk-TestKey12345678901234567890";
             var mdRes = HudChatExporter.exportSessionMarkdown(tmpDir, secretTitle, stdFeed, false, fixedTs);
             assertTrue(mdRes.ok() && mdRes.file() != null && Files.isRegularFile(mdRes.file()),
                     "V5.7 Track A: standard session exports .md cleanly");
@@ -2782,14 +2782,14 @@ public final class HarnessHudStateTest {
             assertTrue(mdRes.file().toAbsolutePath().normalize().startsWith(expectedDir),
                     "V5.7 Track A: exported file strictly confined under <mcRunDir>/liuhui-ai-exports/");
             assertTrue(mdRes.fileName().startsWith("chat_") && mdRes.fileName().endsWith(".md")
-                            && !mdRes.fileName().contains("Citadel") && !mdRes.fileName().contains("sk-TestKey"),
+                            && !mdRes.fileName().contains("CityHall") && !mdRes.fileName().contains("sk-TestKey"),
                     "V5.7 AI-P1-07: neutral unique filename chat_<ts>_<4hex>.md contains NO session title or secrets: " + mdRes.fileName());
-            assertTrue(!mdRes.message().contains("sk-TestKey") && !mdRes.message().contains("Citadel"),
+            assertTrue(!mdRes.message().contains("sk-TestKey") && !mdRes.message().contains("CityHall"),
                     "V5.7 AI-P1-07: export success toast contains NO raw session title");
             String mdBody = Files.readString(mdRes.file());
             assertTrue(mdBody.contains("Exported at") && mdBody.contains(HudChatExporter.AI_DISCLAIMER_EN) && mdBody.contains("Redaction"),
                     "V5.7 Track A + AI-P1-07: header includes export timestamp, AI disclaimer & honest redaction scope note");
-            assertTrue(mdBody.contains("帮我写一份主城游览路线") && mdBody.contains("推荐先逛Citadel"),
+            assertTrue(mdBody.contains("帮我写一份主城游览路线") && mdBody.contains("推荐先逛CityHall"),
                     "V5.7 Track A: visible user + assistant turns exported");
             assertTrue(!mdBody.contains("sk-secret1234567890")
                             && !mdBody.contains("sk-TestKey12345678901234567890")
@@ -3058,6 +3058,91 @@ public final class HarnessHudStateTest {
                 assertEq("自动", HudI18n.thinkingLabel("auto"), "ZH Auto thinking");
                 assertEq("极高", HudI18n.thinkingLabel("xhigh"), "ZH XHigh thinking");
                 assertEq("固定", HudI18n.thinkingLabel("fixed"), "ZH Fixed thinking");
+
+                // =========================================================================
+                // V5.7.3: 10-Language Fixed UI Bundles, Locale Mapping, OBS-P3-01 & Prefs
+                // =========================================================================
+                assertEq(11, HudI18n.LangMode.values().length, "V5.7.3: Settings language selector offers Auto + 10 languages");
+                assertEq(10, HudI18nBundles.SUPPORTED_LANGS.size(), "V5.7.3: 10 Fabric HUD language bundles");
+                HudI18n.setMode(HudI18n.LangMode.AUTO);
+                String[][] localeCases = {
+                        {"en_us", "en"}, {"en_gb", "en"}, {"it_it", "en"}, {"", "en"},
+                        {"zh_cn", "zh"}, {"zh_sg", "zh"},
+                        {"zh_tw", "zh_tw"}, {"zh_hk", "zh_tw"}, {"zh_mo", "zh_tw"},
+                        {"ja_jp", "ja"}, {"ko_kr", "ko"}, {"de_de", "de"},
+                        {"fr_fr", "fr"}, {"es_es", "es"}, {"es_mx", "es"},
+                        {"pt_br", "pt_br"}, {"pt_pt", "pt_br"}, {"ru_ru", "ru"}
+                };
+                for (String[] tc : localeCases) {
+                    HudI18n.setDetectedClientLang(tc[0]);
+                    assertEq(tc[1], HudI18n.effectiveBundleCode(), "V5.7.3: AUTO locale map " + tc[0] + " -> " + tc[1]);
+                }
+
+                // 100% key parity, non-empty values, placeholder parity, BMP-only, and zero CJK in non-CJK bundles
+                java.util.regex.Pattern fmtPat = java.util.regex.Pattern.compile("%(?:\\d+\\$)?[-#+ 0,(]*\\d*(?:\\.\\d+)?[a-zA-Z%]");
+                var enHudBundle = HudI18nBundles.bundle("en");
+                assertTrue(enHudBundle.size() >= 60, "V5.7.3: Fabric HUD en bundle has >= 60 fixed UI keys");
+                var nonCjk = java.util.Set.of("en", "de", "fr", "es", "pt_br", "ru");
+                for (String lang : HudI18nBundles.SUPPORTED_LANGS) {
+                    var b = HudI18nBundles.bundle(lang);
+                    assertEq(enHudBundle.keySet(), b.keySet(), "V5.7.3: 100% key parity for HUD lang=" + lang);
+                    for (var e : enHudBundle.entrySet()) {
+                        String key = e.getKey();
+                        String enVal = e.getValue();
+                        String val = b.get(key);
+                        assertTrue(val != null && !val.isBlank(), "V5.7.3: non-empty HUD key " + lang + "." + key);
+                        for (int ci = 0; ci < val.length(); ci++) {
+                            assertTrue(!Character.isSurrogate(val.charAt(ci)),
+                                    "V5.7.3: HUD translation must be strictly BMP (no surrogate emoji): " + lang + "." + key);
+                        }
+                        List<String> enPh = new ArrayList<>();
+                        var mEn = fmtPat.matcher(enVal);
+                        while (mEn.find()) enPh.add(mEn.group());
+                        List<String> lPh = new ArrayList<>();
+                        var mL = fmtPat.matcher(val);
+                        while (mL.find()) lPh.add(mL.group());
+                        assertEq(enPh, lPh, "V5.7.3: HUD placeholder parity for " + lang + "." + key);
+                        if (nonCjk.contains(lang)) {
+                            assertTrue(!cjk.matcher(val).find(), "V5.7.3: zero CJK leak in HUD " + lang + "." + key + ": " + val);
+                        }
+                    }
+                }
+                // Missing key falls back cleanly to key; unknown lang falls back to EN
+                HudI18n.setMode(HudI18n.LangMode.DE);
+                assertEq("missing.hud.key", HudI18n.tr("missing.hud.key"), "V5.7.3: missing key fallback");
+                assertEq(enHudBundle.get("mode.chat"), HudI18nBundles.get("unknown_xx", "mode.chat"), "V5.7.3: unknown lang EN fallback");
+                assertEq("Export .md", HudI18n.t("Export .md", "导出 .md"), "V5.7.3: t() resolves DE bundle");
+                HudI18n.setMode(HudI18n.LangMode.FR);
+                assertEq("Exporter .md", HudI18n.t("Export .md", "导出 .md"), "V5.7.3: t() resolves FR bundle via English lookup");
+                HudI18n.setMode(HudI18n.LangMode.JA);
+                assertEq(".md 書き出し", HudI18n.t("Export .md", "导出 .md"), "V5.7.3: t() resolves JA bundle via English lookup");
+
+                // Preferences round-trip for ALL 11 LangModes (Auto + 10 languages)
+                for (HudI18n.LangMode lm : HudI18n.LangMode.values()) {
+                    HudI18n.setMode(lm);
+                    Path pFile = tmpDir.resolve("hud_lang_" + lm.wire() + ".properties");
+                    HudPreferencesStore.save(pFile, HudPreferencesStore.snapshotFrom(st));
+                    HudPreferencesStore.Preferences loaded = HudPreferencesStore.load(pFile);
+                    assertEq(lm.wire(), loaded.language(), "V5.7.3: prefs round-trip language=" + lm.wire());
+                    HudI18n.setMode(HudI18n.LangMode.AUTO);
+                    HudPreferencesStore.applyTo(loaded, st);
+                    assertEq(lm, HudI18n.getMode(), "V5.7.3: prefs applyTo restores " + lm);
+                }
+
+                // [OBS-P3-01] HarnessHudState.applyFinalCard with empty/legacy personaBadge NEVER leaks "✦ 流徽助手" in EN!
+                HudI18n.setMode(HudI18n.LangMode.EN_US);
+                HarnessHudState obsState = new HarnessHudState();
+                obsState.applyFinalCard("Hello!", "default", "", "Auto · Low", "", List.of(), List.of(), 100L);
+                obsState.applyFinalCard("Hi again!", "default", "✦ 流徽助手", "Auto · Low", "", List.of(), List.of(), 120L);
+                for (var entry : obsState.getFeed()) {
+                    if (!entry.isUser()) {
+                        assertTrue(!entry.personaBadge().contains("流徽助手") && !cjk.matcher(entry.personaBadge()).find(),
+                                "V5.7.3 OBS-P3-01: EN feed entry personaBadge must not leak 流徽助手: " + entry.personaBadge());
+                    }
+                }
+                assertEq("✦ ChunkHelm", HudI18n.localizePersonaBadge(""), "V5.7.3 OBS-P3-01: blank badge localized EN");
+                assertEq("✦ ChunkHelm", HudI18n.localizePersonaBadge("✦ 流徽助手"), "V5.7.3 OBS-P3-01: legacy badge localized EN");
+                assertEq("5.7.3", HarnessHudState.MOD_VERSION, "V5.7.3: HarnessHudState.MOD_VERSION == 5.7.3");
             } finally {
                 HudI18n.resetForTest();
             }

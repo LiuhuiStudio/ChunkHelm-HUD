@@ -37,7 +37,7 @@ public final class HarnessDrawerScreen extends class_437 {
     private boolean composerFocused = false;
 
     public HarnessDrawerScreen() {
-        super(class_2561.method_43470("ChunkHelm HUD v5.7.2"));
+        super(class_2561.method_43470("ChunkHelm HUD v5.7.3"));
     }
 
     private boolean isImGuiActive() {

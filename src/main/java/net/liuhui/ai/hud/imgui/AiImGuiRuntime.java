@@ -133,6 +133,7 @@ public final class AiImGuiRuntime {
     private static volatile boolean lastBakeIncludedKorean = false;
     private static volatile String lastBakedPrimaryFontPath = "";
     private static volatile String lastBakedKoreanFontPath = "";
+    private static volatile String lastBakedSymbolFontPath = "";
     private static final AiImGuiRuntime INSTANCE = new AiImGuiRuntime();
 
     private ImGuiContext imguiContext = null;
@@ -804,6 +805,7 @@ public final class AiImGuiRuntime {
             lastBakeIncludedKorean = mergedKorean;
             lastBakedPrimaryFontPath = regFont;
             lastBakedKoreanFontPath = mergedKorean && korFont != null ? korFont : "";
+            lastBakedSymbolFontPath = symFont != null ? symFont : "";
             io.setFontDefault(fBody);
             String korNote = mergedKorean ? ("+" + Path.of(korFont).getFileName()) : "";
             String label = Path.of(regFont).getFileName().toString() + korNote + " " + bPx + "/" + tPx + "px (compact-1x)";
@@ -881,6 +883,10 @@ public final class AiImGuiRuntime {
 
     public static String getLastBakedKoreanFontPath() {
         return lastBakedKoreanFontPath;
+    }
+
+    public static String getLastBakedSymbolFontPath() {
+        return lastBakedSymbolFontPath;
     }
 
     public static boolean isCodepointInBakedRanges(int cp) {

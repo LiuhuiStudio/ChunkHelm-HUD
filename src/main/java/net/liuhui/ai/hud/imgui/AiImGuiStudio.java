@@ -1615,7 +1615,7 @@ public final class AiImGuiStudio {
             } else {
                 hdl.addCircleFilled(hp.x + avSz * 0.5f, hp.y + avSz * 0.5f, avSz * 0.5f, AiImGuiTheme.SURF_3_CARD_ALT, 20);
             }
-            senderLabel = displayText(entry.personaBadge().isEmpty() ? net.liuhui.ai.hud.HudI18n.t("ChunkHelm", "ChunkHelm · 流徽助手") : entry.personaBadge());
+            senderLabel = displayText(net.liuhui.ai.hud.HudI18n.localizePersonaBadge(entry.personaBadge()));
         }
         ImGui.setCursorPosX(ImGui.getCursorPosX() + avSz + 10.0f * s);
         ImGui.setCursorPosY(ImGui.getCursorPosY() + 2.0f * s);
@@ -3496,12 +3496,14 @@ public final class AiImGuiStudio {
                 LiuhuiAiHudClient.savePreferences();
                 activeImGuiPopup = "";
             }
-            // 1-click Language switcher (Auto / EN / 中文) persisted in HudPreferencesStore!
+            // 1-click 10-Language switcher (Auto + 10 bundled languages) persisted in HudPreferencesStore!
             ImGui.dummy(0, 4.0f * s);
-            ImGui.textUnformatted(net.liuhui.ai.hud.HudI18n.t("Language:", "界面语言:"));
-            ImGui.sameLine(0, 8.0f * s);
+            ImGui.textUnformatted(net.liuhui.ai.hud.HudI18n.tr("settings.language"));
+            ImGui.dummy(0, 2.0f * s);
             net.liuhui.ai.hud.HudI18n.LangMode curLang = net.liuhui.ai.hud.HudI18n.getMode();
-            for (net.liuhui.ai.hud.HudI18n.LangMode lm : net.liuhui.ai.hud.HudI18n.LangMode.values()) {
+            net.liuhui.ai.hud.HudI18n.LangMode[] allLangs = net.liuhui.ai.hud.HudI18n.LangMode.values();
+            for (int li = 0; li < allLangs.length; li++) {
+                net.liuhui.ai.hud.HudI18n.LangMode lm = allLangs[li];
                 boolean activeL = (curLang == lm);
                 if (activeL) {
                     ImGui.pushStyleColor(ImGuiCol.Button, AiImGuiTheme.ACCENT_CHAT);
@@ -3514,9 +3516,10 @@ public final class AiImGuiStudio {
                 if (activeL) {
                     ImGui.popStyleColor(2);
                 }
-                ImGui.sameLine(0, 4.0f * s);
+                if ((li + 1) % 4 != 0 && li + 1 < allLangs.length) {
+                    ImGui.sameLine(0, 4.0f * s);
+                }
             }
-            ImGui.newLine();
             ImGui.dummy(0, 6.0f * s);
             AiImGuiRuntime.get().pushCaptionFont();
             textDisabledSafe(net.liuhui.ai.hud.HudI18n.t("Custom Agent Avatar (.png/.jpg <=2MB):", "Agent 自定义头像 (.png/.jpg <=2MB):"));

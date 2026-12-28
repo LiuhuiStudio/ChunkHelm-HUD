@@ -310,7 +310,7 @@ public final class ImGuiNativeProbeTest {
             assertEq("$700", spans.get(1).text(), "V5.3: span 1 bold strips **");
             assertEq(4, spans.get(3).style(), "V5.4: span 3 backticked /money upgraded to clickable command style 4");
             assertEq("/money", spans.get(3).text(), "V5.3: span 3 code strips backticks");
-            var v54Spans = AiImGuiStudio.parseInlineMarkdown("访问 [2D地图](https://example.com/map) 或 `config.yml` 或输入 /warp Citadel，忽略 [坏链接](javascript:alert(1))");
+            var v54Spans = AiImGuiStudio.parseInlineMarkdown("访问 [2D地图](https://example.com/map) 或 `config.yml` 或输入 /warp CityHall，忽略 [坏链接](javascript:alert(1))");
             assertTrue(v54Spans.stream().anyMatch(sp -> sp.style() == 3 && "2D地图".equals(sp.text()) && "https://example.com/map".equals(sp.target())),
                     "V5.4: markdown https hyperlink parsed as style 3");
             assertTrue(v54Spans.stream().anyMatch(sp -> sp.style() == 2 && "config.yml".equals(sp.text())),
@@ -346,8 +346,8 @@ public final class ImGuiNativeProbeTest {
             // V5.3 OverviewData profile fields backward compatibility + new values
             var profOv = new net.liuhui.ai.hud.HarnessHudState.OverviewData(
                     "主世界", "17:20", 12, 2, "s1", "测试", 3, 88.0, 500, 128000, 32000, false, 0, 1,
-                    "DemoBuilder", "$700", "admin", "管理员", "world");
-            assertEq("DemoBuilder", profOv.playerName(), "V5.3: OverviewData playerName");
+                    "AlexBuilder", "$700", "admin", "管理员", "world");
+            assertEq("AlexBuilder", profOv.playerName(), "V5.3: OverviewData playerName");
             assertEq("$700", profOv.balanceText(), "V5.3: OverviewData balanceText");
             assertEq("admin", profOv.lpGroupName(), "V5.3: OverviewData lpGroupName");
             assertEq("管理员", profOv.lpGroupDisplay(), "V5.3: OverviewData lpGroupDisplay");
@@ -453,6 +453,7 @@ public final class ImGuiNativeProbeTest {
             };
             java.awt.Font awtPrimary = loadAwtFontSafe(AiImGuiRuntime.getLastBakedPrimaryFontPath());
             java.awt.Font awtKorean = loadAwtFontSafe(AiImGuiRuntime.getLastBakedKoreanFontPath());
+            java.awt.Font awtSymbol = loadAwtFontSafe(AiImGuiRuntime.getLastBakedSymbolFontPath());
             StringBuilder glyphReport = new StringBuilder();
             for (String[] pair : scriptSamples) {
                 String tag = pair[0];
@@ -464,24 +465,82 @@ public final class ImGuiNativeProbeTest {
                     if (ch == ' ') continue;
                     total++;
                     boolean inRanges = AiImGuiRuntime.isCodepointInBakedRanges(ch);
-                    boolean inFontFile = (awtPrimary == null && awtKorean == null)
+                    boolean inFontFile = (awtPrimary == null && awtKorean == null && awtSymbol == null)
                             || (awtPrimary != null && awtPrimary.canDisplay(ch))
-                            || (awtKorean != null && awtKorean.canDisplay(ch));
+                            || (awtKorean != null && awtKorean.canDisplay(ch))
+                            || (awtSymbol != null && awtSymbol.canDisplay(ch));
                     float adv = bake.fontBody().calcTextSizeAX((float) bake.bodyPx(), Float.MAX_VALUE, 0.0f, String.valueOf(ch));
                     if (inRanges && inFontFile && adv > 0.0f) okCnt++;
                 }
                 if (glyphReport.length() > 0) glyphReport.append(" | ");
                 glyphReport.append(tag).append("=").append(okCnt).append("/").append(total);
                 if (!"KO_Hangul".equals(tag) || AiImGuiRuntime.isLastBakeIncludedKorean()) {
-                    assertTrue(okCnt == total, "V5.7.2 font atlas missing glyphs for " + tag + " (" + okCnt + "/" + total + ")");
+                    assertTrue(okCnt == total, "V5.7.3 font atlas missing glyphs for " + tag + " (" + okCnt + "/" + total + ")");
                 }
             }
-            System.out.println("  V572_GLYPH_AUDIT: " + glyphReport);
+            System.out.println("  V573_GLYPH_AUDIT: " + glyphReport);
 
-            // Render bilingual EN_US & ZH_CN HUD frames in native Dear ImGui 1.92.7.1 with 0 IM_ASSERT crashes
+            // V5.7.3 STRICT 10-Language Full-Bundle BMP Glyph Verification (ZERO missing glyphs / ZERO tofu!)
+            int totalBundleCharsChecked = 0;
+            int distinctGlyphsChecked = 0;
+            java.util.Set<Character> seenChars = new java.util.HashSet<>();
+            java.util.List<String> missingGlyphs = new java.util.ArrayList<>();
+            for (String lang : net.liuhui.ai.hud.HudI18nBundles.SUPPORTED_LANGS) {
+                if ("ko".equals(lang) && !AiImGuiRuntime.isLastBakeIncludedKorean()) continue;
+                var bundle = net.liuhui.ai.hud.HudI18nBundles.bundle(lang);
+                for (var entry : bundle.entrySet()) {
+                    String val = entry.getValue();
+                    for (int ci = 0; ci < val.length(); ci++) {
+                        char ch = val.charAt(ci);
+                        if (Character.isWhitespace(ch)) continue;
+                        totalBundleCharsChecked++;
+                        assertTrue(!Character.isSurrogate(ch),
+                                "V5.7.3 non-BMP surrogate in " + lang + "." + entry.getKey());
+                        if (seenChars.add(ch)) {
+                            distinctGlyphsChecked++;
+                            boolean inRanges = AiImGuiRuntime.isCodepointInBakedRanges(ch);
+                            boolean inFontFile = (awtPrimary == null && awtKorean == null && awtSymbol == null)
+                                    || (awtPrimary != null && awtPrimary.canDisplay(ch))
+                                    || (awtKorean != null && awtKorean.canDisplay(ch))
+                                    || (awtSymbol != null && awtSymbol.canDisplay(ch));
+                            float adv = bake.fontBody().calcTextSizeAX((float) bake.bodyPx(), Float.MAX_VALUE, 0.0f, String.valueOf(ch));
+                            if (!inRanges || !inFontFile || adv <= 0.0f) {
+                                missingGlyphs.add(lang + "." + entry.getKey() + ":U+" + String.format("%04X", (int) ch)
+                                        + "(inRanges=" + inRanges + ",inFont=" + inFontFile + ",adv=" + adv + ")");
+                            }
+                        }
+                    }
+                }
+            }
+            for (net.liuhui.ai.hud.HudI18n.LangMode lm : net.liuhui.ai.hud.HudI18n.LangMode.values()) {
+                if (lm == net.liuhui.ai.hud.HudI18n.LangMode.KO && !AiImGuiRuntime.isLastBakeIncludedKorean()) continue;
+                String lbl = net.liuhui.ai.hud.HudI18n.langToggleLabel(lm);
+                for (int ci = 0; ci < lbl.length(); ci++) {
+                    char ch = lbl.charAt(ci);
+                    if (Character.isWhitespace(ch)) continue;
+                    totalBundleCharsChecked++;
+                    if (seenChars.add(ch)) {
+                        distinctGlyphsChecked++;
+                        boolean inRanges = AiImGuiRuntime.isCodepointInBakedRanges(ch);
+                        boolean inFontFile = (awtPrimary == null && awtKorean == null && awtSymbol == null)
+                                || (awtPrimary != null && awtPrimary.canDisplay(ch))
+                                || (awtKorean != null && awtKorean.canDisplay(ch))
+                                || (awtSymbol != null && awtSymbol.canDisplay(ch));
+                        float adv = bake.fontBody().calcTextSizeAX((float) bake.bodyPx(), Float.MAX_VALUE, 0.0f, String.valueOf(ch));
+                        if (!inRanges || !inFontFile || adv <= 0.0f) {
+                            missingGlyphs.add("selector." + lm.wire() + ":U+" + String.format("%04X", (int) ch));
+                        }
+                    }
+                }
+            }
+            assertTrue(missingGlyphs.isEmpty(), "V5.7.3 10-language glyph check found missing/tofu glyphs: " + missingGlyphs);
+            System.out.println("  V573_10LANG_GLYPH_CHECK_PASS: 10/10 languages, " + totalBundleCharsChecked
+                    + " chars (" + distinctGlyphsChecked + " unique BMP glyphs), 0 missing/tofu!");
+
+            // Render ALL 10 concrete languages in native Dear ImGui 1.92.7.1 with 0 IM_ASSERT crashes
             java.util.regex.Pattern cjkPat = java.util.regex.Pattern.compile("[\\u4e00-\\u9fff]");
-            for (net.liuhui.ai.hud.HudI18n.LangMode lm : new net.liuhui.ai.hud.HudI18n.LangMode[]{
-                    net.liuhui.ai.hud.HudI18n.LangMode.EN_US, net.liuhui.ai.hud.HudI18n.LangMode.ZH_CN}) {
+            for (net.liuhui.ai.hud.HudI18n.LangMode lm : net.liuhui.ai.hud.HudI18n.LangMode.values()) {
+                if (lm == net.liuhui.ai.hud.HudI18n.LangMode.AUTO) continue;
                 net.liuhui.ai.hud.HudI18n.setMode(lm);
                 String brand = net.liuhui.ai.hud.HudI18n.brandTitle();
                 String mChat = net.liuhui.ai.hud.HarnessHudState.UiMode.CHAT.label();
@@ -498,12 +557,12 @@ public final class ImGuiNativeProbeTest {
                 ImGui.pushFont(bake.fontBody(), (float) bake.bodyPx());
                 ImGui.setNextWindowPos(20.0f, 20.0f);
                 ImGui.setNextWindowSize(800.0f, 400.0f);
-                if (ImGui.begin("##v572_bilingual_" + lm.wire(), ImGuiWindowFlags.NoTitleBar)) {
+                if (ImGui.begin("##v573_10lang_" + lm.wire(), ImGuiWindowFlags.NoTitleBar)) {
                     ImGui.textUnformatted(brand + " | " + mChat + " | " + mAgent + " | " + mHarness + " | " + mEph);
-                    ImGui.textUnformatted("DE: äöüß FR: éèçœ ES: ñ¡¿ PT: ãõ RU: Привет JA: こんにちは ZH: 简体繁體 KO: 안녕하세요");
-                    ImGui.button(net.liuhui.ai.hud.HudI18n.t("Export .md", "导出 .md") + "##v572_exp_" + lm.wire());
+                    ImGui.textUnformatted(net.liuhui.ai.hud.HudI18n.tr("settings.language") + " " + net.liuhui.ai.hud.HudI18n.langToggleLabel(lm));
+                    ImGui.button(net.liuhui.ai.hud.HudI18n.tr("action.export_md") + "##v573_exp_" + lm.wire());
                     ImGui.sameLine();
-                    ImGui.button(net.liuhui.ai.hud.HudI18n.t("New Chat", "新建对话") + "##v572_new_" + lm.wire());
+                    ImGui.button(net.liuhui.ai.hud.HudI18n.tr("action.new_chat") + "##v573_new_" + lm.wire());
                 }
                 ImGui.end();
                 ImGui.popFont();
@@ -511,7 +570,7 @@ public final class ImGuiNativeProbeTest {
                 passed++;
             }
             net.liuhui.ai.hud.HudI18n.resetForTest();
-            System.out.println("  V572_BILINGUAL_IMGUI_OK: EN_US + ZH_CN rendered cleanly (0 IM_ASSERT, 0 EN CJK leaks)");
+            System.out.println("  V573_10LANG_IMGUI_OK: all 10 languages rendered cleanly (0 IM_ASSERT, 0 EN CJK leaks)");
 
             System.out.println("ALL NATIVE IMGUI JNI PROBE TESTS PASSED (" + passed + " assertions, 0 failures)!");
         } finally {

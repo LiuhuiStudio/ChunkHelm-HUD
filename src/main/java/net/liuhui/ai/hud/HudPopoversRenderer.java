@@ -769,10 +769,10 @@ public final class HudPopoversRenderer {
                     }
                 });
 
-        // Row 3b: Language toggle (Auto / EN / 中文)
+        // Row 3b: Language toggle (Auto + 10 bundled languages)
         int rLangY = popoverY + 100;
-        ctx.method_25303(tr, HudI18n.t("Language", "界面语言"), popoverX + 12, rLangY + 4, CodexChromeRenderer.COL_MUTED);
-        drawSettingsBtn(ctx, tr, popoverX + popoverW - 58, rLangY, 46, 16, HudI18n.langToggleLabel(HudI18n.getMode()),
+        ctx.method_25303(tr, HudI18n.tr("settings.language_short"), popoverX + 12, rLangY + 4, CodexChromeRenderer.COL_MUTED);
+        drawSettingsBtn(ctx, tr, popoverX + popoverW - 68, rLangY, 56, 16, HudI18n.langToggleLabel(HudI18n.getMode()),
                 mouseX, mouseY, CodexChromeRenderer.COL_BLUE_TEXT, hits, () -> {
                     playClick.accept(1.1f);
                     HudI18n.setMode(HudI18n.getMode().next());
