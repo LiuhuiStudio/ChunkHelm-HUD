@@ -1,0 +1,16 @@
+build/
+dist/
+out/
+libs_imgui/
+__pycache__/
+*.pyc
+*.class
+*.jar
+*.log
+*.ini
+.env
+.env.*
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db

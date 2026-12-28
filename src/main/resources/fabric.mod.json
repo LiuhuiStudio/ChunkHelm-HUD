@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "liuhui_ai_hud",
+  "version": "5.7.2",
+  "name": "ChunkHelm HUD",
+  "description": "Permanently free MIT open-source native Dear ImGui 1.92.7.1 companion HUD for ChunkHelm on Fabric 1.21.11.",
+  "authors": [
+    "Liuhui Studio",
+    "MrGratitudeMC"
+  ],
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "net.liuhui.ai.hud.LiuhuiAiHudClient"
+    ]
+  },
+  "mixins": [
+    "liuhui_ai_hud.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "1.21.11",
+    "fabric-api": "*"
+  },
+  "custom": {
+    "engineeringRelease": "V5.7.2"
+  }
+}

@@ -1,0 +1,71 @@
+# `liuhui:ai_harness` Protocol Contract (v1.5 — Backwards-Compatible with v1.1 / v1.2 / v1.3 / v1.4)
+
+- **Transport**: Minecraft plugin channel / Fabric `CustomPayload` identifier `liuhui:ai_harness`.
+- **Wire encoding**: Raw UTF-8 JSON bytes (NO VarInt string length prefix), max `30,000` bytes hard frame limit (`28,000` B single-frame threshold).
+  - **v1.5 `FRAME_CHUNK` Reassembly**: When an S2C `FINAL_CARD`, `HELLO_ACK`, or `AGENT_SYNC` exceeds `28,000` UTF-8 bytes (and client advertised `protocolMinor >= 5` / `modVersion >= 5.0.0`), the server transparently splits it into `<= 4` frames (`<= 112,000` B total) via `{"op":"FRAME_CHUNK","frameId":"<id>","idx":0,"total":2,"data":"<slice>"}`. Pending approval steps & `artifacts[]` are **never** silently clipped; legacy v1.1–v1.4 clients still receive a single `<= 29,000` B budget-trimmed frame (with `truncated: true` flagged if any plan step could not fit).
+- **Mode-Scaled Question Length**:
+  - `CHAT` / `AGENT`: `600` Unicode code points (`maxQuestionLength = 600`).
+  - `HARNESS`: `2,400` Unicode code points (`maxHarnessQuestionLength = 2400`) so admins/builders can paste logs/configs cleanly.
+  - Variation selectors `U+FE00..U+FE0F` stripped cleanly on wire; rendering fallback MUST NEVER mutate user draft text.
+- **Three-Domain Physical Isolation (`mode`: `"CHAT"` | `"AGENT"` | `"HARNESS"`)**:
+  - SQLite `sessions.mode`, `sessions.pinned`, `sessions.title_locked`, and three independent active pointers on `player_meta` (`active_session_chat`, `active_session_agent`, `active_session_harness`).
+  - Domain data egress isolation: `CHAT` and `AGENT` prompts NEVER receive server ops tool catalogs, player balances, or admin diagnostics.
+  - Client maintains independent draft text and scroll-pin state per domain (`CHAT` / `AGENT` / `HARNESS`).
+  - Cross-system collaboration (`Chat ↔ Agent ↔ Harness`) requires an explicit server-issued, hash-bound, expiring `handoffOffer` (`APPROVE_HANDOFF` -> `HANDOFF_RESULT`).
+- **Strict Role-Based Capability Gating (Server Hard-Enforced + Client Synced via `HELLO_ACK`)**:
+  - `canUseHarness`: `true` **ONLY** for `BUILDER_SENIOR` and `ADMIN` (hidden & server-rejected with `403_ROLE_RESTRICTED` for `PLAYER` and `BUILDER_JUNIOR`).
+  - `harnessRestricted`: `true` for `BUILDER_SENIOR` (read-only diagnostics + safe builder preflight allowed; admin/governance writes rendered as read-only preview with `ESCALATE_PROPOSAL` to online admins), `false` for `ADMIN`.
+  - `canAdjustThinking`: `true` **ONLY** for `BUILDER_SENIOR` and `ADMIN` (fixed: `PLAYER` and `BUILDER_JUNIOR` are strictly locked to default thinking unless explicitly granted an admin override policy; slider hidden & server-clamped).
+- **Version Negotiation**: `protocolMinor` (`5` = v1.5, `4` = v1.4, `3` = v1.3, `2` = v1.2, default `1`).
+
+- **v5.7.0 Dual-Track Ephemeral Creative Mode (`mode`: `"EPHEMERAL"`)**:
+  - Disabled by default (`ephemeralEnabled: false`); advertised in `HELLO_ACK` ONLY for eligible players (`ephemeral.enabled: true` + configured non-`public-only` creative route + permission `liuhuiai.chat.ephemeral`).
+  - `HELLO_ACK` fields: `ephemeralEnabled` (bool), `ephemeralRequireHudWatermark` (bool), `ephemeralTtlHours` (int, `24` default, `0` = pure in-memory), `ephemeralGeneration` (long, monotonic clear/forget/purge counter for unconditional client cache eviction), `ephemeralReplaceFeed` (bool, true when syncing authoritative non-expired `"ephemeral"` turns so full and partial expiry evict stale client cache immediately), `ephemeralWatermarkText` (data-minimized: empty `""` on ordinary `CHAT`/`AGENT`/`HARNESS` `HELLO_ACK`; computed & sent ONLY when `activeMode == "EPHEMERAL"`, default template `"{player}"`, ZERO plugin/server name).
+  - Pure-text private chat ONLY: 0 tools, 0 clickable `/command` links (`EXEC_CONFIRMED_CMD` server-rejected), 0 `HARNESS`, 0 `player_memory`, excluded from BOTH HUD local export AND `/ai privacy export`. Standard `CHAT`/`AGENT`/`HARNESS` sessions have ZERO watermark and support local Markdown export.
+
+## Client → Server (`op`)
+- `{"op":"HELLO","v":1,"protocolMinor":5,"modVersion":"5.7.0","activeMode":"CHAT"}`
+- `{"op":"SWITCH_MODE","mode":"CHAT"|"AGENT"|"HARNESS"|"EPHEMERAL"}`
+- `{"op":"ASK","text":"...","mode":"CHAT"|"AGENT"|"HARNESS"|"EPHEMERAL","readOnly":false,"overrideModelId":"","targetSessionId":"","contextChips":["FAWE_SELECTION","CURRENT_CHUNK","LOOKING_AT","RECENT_ERRORS"],"lookingAt":{"x":0,"y":64,"z":0,"block":""}}`
+- `{"op":"CANCEL_REQUEST","requestId":12}`
+- `{"op":"SWITCH_PERSONA","personaId":"ikun"}`
+- `{"op":"NEW_CHAT","personaId":"default","mode":"CHAT"|"AGENT"|"HARNESS"}`
+- `{"op":"SWITCH_SESSION","sessionId":"<uuid>"}`
+- `{"op":"PIN_SESSION","sessionId":"<uuid>","pinned":true}`
+- `{"op":"RENAME_SESSION","sessionId":"<uuid>","title":"新标题"}`
+- `{"op":"DELETE_SESSION","sessionId":"<uuid>"}`
+- `{"op":"CLEAR_SESSION","sessionId":"<uuid>"}`
+- `{"op":"SET_MODEL_THINKING","model":"openai/gpt-oss-120b","thinking":"medium"}`
+- `{"op":"SET_AUTO_FALLBACK","enabled":true}`
+- `{"op":"DELETE_BOT","personaId":"custom:..."}`
+- `{"op":"CREATE_BOT","name":"...","style":"..."}`
+- `{"op":"REFRESH_OVERVIEW"}`
+- `{"op":"RUN_ACTION","actionType":"OPEN_BANK","target":"","label":""}`
+- `{"op":"EXEC_CONFIRMED_CMD","command":"/changepassword"}` *(v5.6: player-confirmed AI command link; strictly validated & executed via player.performCommand under player's OWN permissions)*
+- `{"op":"ACCEPT_PRIVACY_CONSENT","version":"2026-12-v1"}` *(v5.6 Gate A: explicit first-use privacy consent)*
+- `{"op":"APPROVE_PLAN","turnId":42,"sessionId":"<uuid>","generation":1,"proposalHash":""}`
+- `{"op":"CANCEL_PLAN","turnId":42,"sessionId":"<uuid>","generation":1}`
+- `{"op":"ESCALATE_PROPOSAL","proposalId":"prop-1","turnId":42,"sessionId":"<uuid>","generation":1}` *(v1.5: BUILDER_SENIOR forwards read-only diff proposal to online ADMIN inbox)*
+- `{"op":"UNDO_AUDIT","undoToken":"undo-1"}` *(v1.5: requests verified rollback for a recorded audit entry)*
+- `{"op":"APPROVE_HANDOFF","handoffId":"<id>","payloadSha256":"<hex16>"}` *(v1.5: hash-verified single-use approval)*
+- `{"op":"CANCEL_HANDOFF","handoffId":"<id>"}`
+- `{"op":"AGENT_LIST"}`
+- `{"op":"AGENT_CREATE_TASK","title":"...","message":"...","triggerType":"INTERVAL"|"ONCE_DELAY"|"DAILY_TIME"|"ON_LOGIN"|"WATCHDOG_TPS_LT","intervalSec":1800,"dailyHHMM":"","threshold":18.0,"sustainSec":15,"notifyMode":"TOAST"|"CHAT"|"SILENT"}`
+- `{"op":"AGENT_EDIT_TASK","taskId":"<id>","title":"...","message":"...","triggerType":"...","intervalSec":1800,"dailyHHMM":"","threshold":18.0,"sustainSec":15,"notifyMode":"..."}`
+- `{"op":"AGENT_TOGGLE_TASK","taskId":"<id>","enabled":true}`
+- `{"op":"AGENT_DELETE_TASK","taskId":"<id>"}`
+- `{"op":"AGENT_DECISION","inboxId":"<id>","decision":"ACK"|"SNOOZE_10M"|"PAUSE_TASK"|"DELETE_INBOX"}`
+- `{"op":"AGENT_MARK_READ"}`
+- `{"op":"PING"}`
+
+## Server → Client (`op`)
+- `{"op":"FRAME_CHUNK","frameId":"fc-1","idx":0,"total":2,"data":"..."}` *(v1.5 transparent chunked envelope)*
+- `{"op":"HELLO_ACK","v":1,"protocolMinor":5,"serverNowMs":1798345000000,"activeMode":"CHAT","canUseHarness":true,"harnessRestricted":false,"canAdjustThinking":true,"notice":"","noticeError":false,"maxQuestionLength":600,"maxHarnessQuestionLength":2400,"activeRequestId":0,"activeRequestSessionId":"","activeSessionGeneration":1,"activePersonaId":"default","activePersonaBadge":"✦ 流徽助手","modelBadge":"GPT-OSS 120B · 中","roleBadge":"管理","selectedModel":"auto","selectedThinking":"low","maxThinking":"high","userMaxThinking":"xhigh","autoFallback":true,"supportedThinking":["low","medium","high"],"sessionsScope":"CHAT","sessionsComplete":true,"personas":[...],"customPersonas":[...],"sessions":[{"id":"...","title":"...","personaId":"...","mode":"CHAT","pinned":false,"updatedAt":...,"turnCount":2,"active":true}],"activeSessionMessages":[{"role":"user","text":"...","ts":...}],"availableModels":[{"id":"auto","label":"智能路由 (Auto)","desc":"...","maxThinking":"high","supportedThinking":["low","medium","high"],"contextWindow":131072,"providerGroup":"Auto","tierGroup":"AUTO"|"FEATURED"|"ENGINEERING"|"MORE","autoDiscovered":false,"healthStatus":"OK"|"UNKNOWN"|"COOLDOWN"|"ERROR"|"UNCONFIGURED","cooldownSec":0,"latencyMs":-1}],"overview":{...},"telemetry":{"sampledAtMs":1798345000000,"tps1m":19.95,"tps5m":19.92,"msptP50":18.4,"msptP95":27.2,"msptHistory":[18.1,18.4],"world":"world","chunkX":-4,"chunkZ":-2,"plotOrRes":"无保护区","selectionVolume":0,"selectionSummary":"","onlinePlayers":1,"activeTrains":0,"origin":"paper_tick_sampler"}}`
+- `{"op":"STREAM_DELTA","requestId":12,"sessionId":"<uuid>","mode":"CHAT","seq":1,"deltaText":"..."}` *(v1.5 coalesced live streaming)*
+- `{"op":"STAGE","requestId":12,"sessionId":"<uuid>","mode":"HARNESS","phase":"...","stageName":"PLAN"|"OBSERVE"|"DIFF"|"GATE"|"EXECUTE"|"VERIFY"|"AUDIT","progress":0.45,"elapsedMs":820,"stepId":"perf_vitals","category":"TOOL","label":"读取服务器 TPS 与 MSPT","detail":"TPS 19.9 · MSPT 18.4ms","stepStatus":"RUNNING"|"DONE"|"FAILED","subagentName":"主线程快照"}`
+- `{"op":"FINAL_CARD","requestId":12,"sessionId":"<uuid>","mode":"HARNESS","question":"...","reply":"...","personaId":"...","personaBadge":"...","modelBadge":"...","selectedModel":"","selectedThinking":"","actualModelId":"...","fallbackFromModel":"","fallbackNotice":"","elapsedMs":1450,"tokPerSec":142.5,"contextUsedTokens":1240,"contextMaxTokens":131072,"contextEstimated":false,"steps":[...],"traces":[...],"actions":[...],"pendingPlan":{"turnId":42,"sessionId":"<uuid>","generation":1,"summary":"...","steps":[...],"proposalHash":"...","truncated":false},"artifacts":[{"type":"SERVER_DIAGNOSTIC"|"SELECTION_PREFLIGHT"|"DIFF_APPROVAL"|"AUDIT_ROLLBACK",...}],"handoffOffer":{"id":"ho-1","version":1,"handoffKind":"CREATE_SCHEDULE_TASK","sourceMode":"CHAT","targetMode":"AGENT","title":"创建定时提醒","summary":"每天 20:00 提醒领取每日奖励","displayedFields":["每天 20:00 (北京时间)","仅通知本人，不会代领"],"actionLabel":"批准交给 Agent","payloadSha256":"a1b2c3d4e5f60718","expiresAtMs":1798346000000}}`
+- `{"op":"HANDOFF_RESULT","handoffId":"ho-1","status":"APPLIED"|"DECLINED"|"EXPIRED"|"DENIED"|"CAPACITY"|"ERROR","targetMode":"AGENT","targetRef":"task-1","message":"✓ 已在 Agent 中创建定时提醒"}`
+- `{"op":"ERROR_CARD","requestId":12,"sessionId":"<uuid>","mode":"HARNESS","code":"429","cancelled":false,"controlError":false,"readOnly":false,"message":"...","failedModelId":"...","retryQuestion":"...","suggestedModels":[...],"elapsedMs":900}`
+- `{"op":"AGENT_SYNC","serverNowMs":1798345000000,"agentName":"流徽驻守代理","connected":true,"unreadCount":1,"userTaskCount":2,"maxUserTasks":8,"tasks":[...],"inbox":[...]}`
+- `{"op":"AGENT_PUSH","serverNowMs":1798345000000,"inboxId":"...","taskId":"...","parentTaskId":"...","title":"...","message":"...","notifyMode":"TOAST","createdAtMs":...,"unreadCount":2,"actions":[...]}`
+- `{"op":"PONG","v":1,"ts":1798345000000}`
