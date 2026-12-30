@@ -7,6 +7,8 @@
 [![Fabric](https://img.shields.io/badge/Fabric-1.21.11-blue.svg)](https://fabricmc.net/)
 [![Java](https://img.shields.io/badge/Java-21-orange.svg)](https://adoptium.net/)
 
+
+
 ---
 
 ## English
@@ -54,3 +56,7 @@
 - Released under the **MIT License** (see [`LICENSE`](LICENSE)). Third-party MIT notices for **Dear ImGui** and **imgui-java** are included in `META-INF/licenses/`.
 - **NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
 - All third-party AI model names and geometric brand badges are used solely to indicate user-configured server BYOK protocol compatibility. ChunkHelm HUD is an independent open-source project and is not affiliated with or endorsed by any AI model vendor.
+## Demo Video / 演示视频
+
+[![ChunkHelm demo video](https://img.youtube.com/vi/G6Sx_vWAp5Y/maxresdefault.jpg)](https://www.youtube.com/watch?v=G6Sx_vWAp5Y)
+
