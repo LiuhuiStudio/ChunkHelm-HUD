@@ -33,7 +33,7 @@
 ### Requirements
 
 - **Client**: Minecraft `1.21.11` + **Fabric Loader** (`>= 0.16.0`) + **Fabric API** (Java `21`)
-- **Server**: A Paper `1.21.11` server running **ChunkHelm** (`Free` or `Pro`/`Studio`, protocol `v1.5`)
+- **Server**: A Paper `1.21.11` server running **ChunkHelm v5.9.0** (`Free` or `Pro`/`Studio`, protocol `v1.5`)
 
 ### Installation
 
