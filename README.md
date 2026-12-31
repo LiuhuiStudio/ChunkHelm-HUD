@@ -1,3 +1,5 @@
+![hud](assets/chunkhelm-models.png)
+
 # ChunkHelm HUD
 
 **Permanently Free, MIT Open-Source Native Dear ImGui 1.92.7.1 Companion HUD for ChunkHelm (Fabric 1.21.11)**  
