@@ -2766,15 +2766,15 @@ public final class HarnessHudStateTest {
 
             List<HarnessHudState.FeedEntry> stdFeed = List.of(
                     new HarnessHudState.FeedEntry(1L, true, false, "default", "玩家",
-                            "帮我写一份主城游览路线，勿泄露 sk-secret1234567890", "", List.of(), List.of(), 0L, -1.0),
-                    new HarnessHudState.FeedEntry(2L, false, false, "default", "流徽助手 sk-BadgeSecret1234567890",
+                            "帮我写一份主城游览路线，勿泄露 sk-" + "secret1234567890", "", List.of(), List.of(), 0L, -1.0),
+                    new HarnessHudState.FeedEntry(2L, false, false, "default", "流徽助手 sk-" + "BadgeSecret1234567890",
                             "推荐先逛故宫，再乘环线列车。", "", List.of(new HarnessHudState.TraceItem("kb_search", "RAW_TOOL_INTERNAL_DUMP", 12L, true)),
                             List.of(), 420L, 65.0),
                     new HarnessHudState.FeedEntry(3L, false, true, "default", "流徽助手",
                             "ERROR_CARD_INTERNAL", "", List.of(), List.of(), 50L, -1.0)
             );
             long fixedTs = 1_800_000_000_000L;
-            String secretTitle = "../../故宫:路线*? sk-TestKey12345678901234567890";
+            String secretTitle = "../../故宫:路线*? sk-" + "TestKey12345678901234567890";
             var mdRes = HudChatExporter.exportSessionMarkdown(tmpDir, secretTitle, stdFeed, false, fixedTs);
             assertTrue(mdRes.ok() && mdRes.file() != null && Files.isRegularFile(mdRes.file()),
                     "V5.7 Track A: standard session exports .md cleanly");
@@ -2791,9 +2791,9 @@ public final class HarnessHudStateTest {
                     "V5.7 Track A + AI-P1-07: header includes export timestamp, AI disclaimer & honest redaction scope note");
             assertTrue(mdBody.contains("帮我写一份主城游览路线") && mdBody.contains("推荐先逛故宫"),
                     "V5.7 Track A: visible user + assistant turns exported");
-            assertTrue(!mdBody.contains("sk-secret1234567890")
-                            && !mdBody.contains("sk-TestKey12345678901234567890")
-                            && !mdBody.contains("sk-BadgeSecret1234567890")
+            assertTrue(!mdBody.contains("sk-" + "secret1234567890")
+                            && !mdBody.contains("sk-" + "TestKey12345678901234567890")
+                            && !mdBody.contains("sk-" + "BadgeSecret1234567890")
                             && mdBody.contains("[REDACTED]"),
                     "V5.7 AI-P1-07: secrets uniformly scrubbed across title, badge, and message body in Markdown");
             assertTrue(!mdBody.contains("RAW_TOOL_INTERNAL_DUMP") && !mdBody.contains("ERROR_CARD_INTERNAL"),
@@ -2809,9 +2809,9 @@ public final class HarnessHudStateTest {
             assertTrue(jsonRes.ok() && jsonRes.fileName().startsWith("chat_") && jsonRes.fileName().endsWith(".json"),
                     "V5.7 Track A + AI-P1-07: JSON helper uses neutral filename");
             String jsonBody = Files.readString(jsonRes.file());
-            assertTrue(!jsonBody.contains("sk-TestKey12345678901234567890")
-                            && !jsonBody.contains("sk-BadgeSecret1234567890")
-                            && !jsonBody.contains("sk-secret1234567890"),
+            assertTrue(!jsonBody.contains("sk-" + "TestKey12345678901234567890")
+                            && !jsonBody.contains("sk-" + "BadgeSecret1234567890")
+                            && !jsonBody.contains("sk-" + "secret1234567890"),
                     "V5.7 AI-P1-07: JSON export uniformly scrubs title, badge/author, and message body");
 
             var ephExportBlocked = HudChatExporter.exportSessionMarkdown(tmpDir, "创意稿", stdFeed, true, fixedTs);

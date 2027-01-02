@@ -3,7 +3,7 @@
 Deterministic JDK 21 compiler, pure-Java unit test runner, PNG avatar verifier,
 Dear ImGui 1.92.7.1 shader, Mixin verifier, and MC 1.21.11 bytecode class-reference
 checker for liuhui-ai-hud Fabric mod V4.0 (Protocol v1.4).
-Reuses locally cached D:/.minecraft 1.21.11 Fabric libraries (ZERO writes to liuhui_infra3d!).
+Resolves local Minecraft 1.21.11 Fabric libraries via MC_DIR environment variable (defaults to ~/.minecraft).
 """
 import hashlib
 import json
@@ -29,13 +29,15 @@ IMGUI_LIBS_DIR = ROOT / "libs_imgui"
 IMGUI_BINDING_JAR = IMGUI_LIBS_DIR / "imgui-java-binding-1.92.7.1.jar"
 IMGUI_LWJGL3_JAR = IMGUI_LIBS_DIR / "imgui-java-lwjgl3-1.92.7.1.jar"
 IMGUI_NATIVES_JAR = IMGUI_LIBS_DIR / "imgui-java-natives-windows-1.92.7.1.jar"
-LWJGL_OPENGL_JAR = Path(r"D:\.minecraft\libraries\org\lwjgl\lwjgl-opengl\3.3.3\lwjgl-opengl-3.3.3.jar")
-SPONGE_MIXIN_JAR = Path(r"D:\.minecraft\libraries\net\fabricmc\sponge-mixin\0.17.5+mixin.0.8.7\sponge-mixin-0.17.5+mixin.0.8.7.jar")
+MC_DIR = Path(os.environ.get("MC_DIR", str(Path.home() / ".minecraft")))
+FABRIC_PROFILE_DIR = Path(os.environ.get("MC_FABRIC_PROFILE_DIR", str(MC_DIR / "versions" / "1.21.11-Fabric 0.20.1")))
+LIBS_DIR = MC_DIR / "libraries"
+LWJGL_OPENGL_JAR = LIBS_DIR / "org" / "lwjgl" / "lwjgl-opengl" / "3.3.3" / "lwjgl-opengl-3.3.3.jar"
+SPONGE_MIXIN_JAR = LIBS_DIR / "net" / "fabricmc" / "sponge-mixin" / "0.17.5+mixin.0.8.7" / "sponge-mixin-0.17.5+mixin.0.8.7.jar"
 
-MC_CLIENT_JAR = Path(r"D:\.minecraft\versions\1.21.11-Fabric 0.20.1\.fabric\remappedJars\minecraft-1.21.11-0.20.1\client-intermediary.jar")
-FABRIC_LOADER_JAR = Path(r"D:\.minecraft\libraries\net\fabricmc\fabric-loader\0.20.1\fabric-loader-0.20.1.jar")
-PROCESSED_MODS_DIR = Path(r"D:\.minecraft\versions\1.21.11-Fabric 0.20.1\.fabric\processedMods")
-LIBS_DIR = Path(r"D:\.minecraft\libraries")
+MC_CLIENT_JAR = FABRIC_PROFILE_DIR / ".fabric" / "remappedJars" / "minecraft-1.21.11-0.20.1" / "client-intermediary.jar"
+FABRIC_LOADER_JAR = LIBS_DIR / "net" / "fabricmc" / "fabric-loader" / "0.20.1" / "fabric-loader-0.20.1.jar"
+PROCESSED_MODS_DIR = FABRIC_PROFILE_DIR / ".fabric" / "processedMods"
 TARGET_JRE21_JAVA = Path(r"jdk21\jdk-21.0.13.1+2-jre\bin\java.exe")
 
 JDK_BIN = Path(r"C:\Program Files\Java\jdk-25.0.5.0.3\bin")
@@ -78,8 +80,8 @@ def collect_cp() -> list[Path]:
             seen.add(rp)
             cp.append(p)
     for manifest in [
-        Path(r"D:\.minecraft\versions\1.21.11\1.21.11.json"),
-        Path(r"D:\.minecraft\versions\1.21.11-Fabric 0.20.1\1.21.11-Fabric 0.20.1.json"),
+        MC_DIR / "versions" / "1.21.11" / "1.21.11.json",
+        FABRIC_PROFILE_DIR / "1.21.11-Fabric 0.20.1.json",
     ]:
         if not manifest.exists():
             continue
